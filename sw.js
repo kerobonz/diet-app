@@ -1,10 +1,11 @@
-const CACHE_NAME = 'karulog-pwa-v3';
+const CACHE_NAME = 'karulog-pwa-v4';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './messages.json',
+  './images/manifest.json',
   './css/style.css',
   './js/storage.js',
   './js/stats.js',
@@ -63,10 +64,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for messages.json and character images under images/ so uploads reflect immediately
+  // Network-first (bypassing HTTP cache) for messages.json, images/manifest.json, and character images
   if (
     url.origin === self.location.origin &&
-    (url.pathname.endsWith('/messages.json') || url.pathname.includes('/images/'))
+    (url.pathname.endsWith('/messages.json') ||
+      url.pathname.endsWith('/images/manifest.json') ||
+      url.pathname.includes('/images/'))
   ) {
     event.respondWith(
       fetch(new Request(request.url, { cache: 'no-cache' }))
@@ -78,7 +81,20 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match(request).then((cached) => cached || new Response('', { status: 404 }))
+          caches.match(request).then((cached) => {
+            if (cached) return cached;
+            if (url.pathname.endsWith('/images/manifest.json')) {
+              return caches.match('./images/manifest.json').then(
+                (fallbackManifest) =>
+                  fallbackManifest ||
+                  new Response(
+                    '{"normal":[],"happy":[],"cheer":[],"worry":[],"surprised":[]}',
+                    { status: 200, headers: { 'Content-Type': 'application/json' } }
+                  )
+              );
+            }
+            return new Response('', { status: 404 });
+          })
         )
     );
     return;

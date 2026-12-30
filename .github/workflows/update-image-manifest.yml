@@ -1,0 +1,43 @@
+name: Update Character Image Manifest
+
+on:
+  push:
+    paths:
+      - 'images/**'
+      - '!images/manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-image-manifest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-manifest:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !startsWith(github.event.head_commit.message, 'chore(images): update images/manifest.json')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate images/manifest.json
+        run: node scripts/generate-image-manifest.js
+
+      - name: Commit and push updated manifest
+        run: |
+          if git diff --quiet -- images/manifest.json && [ -z "$(git ls-files --others --exclude-standard -- images/manifest.json)" ]; then
+            echo "images/manifest.json is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/manifest.json
+          git commit -m "chore(images): update images/manifest.json"
+          git push
