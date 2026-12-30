@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>かるログ | キャラクターと続けるダイエット支援アプリ</title>
+  <meta name="description" content="体重だけのシンプル記録とキャラクターの表情・AI応援コメントで、毎日楽しく続けられるスマホ向けダイエット支援PWAアプリ。" />
+  <meta name="theme-color" content="#109B80" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="かるログ" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <rect width="32" height="32" rx="9" fill="#109B80" />
+            <path d="M16 9.5C16 6.5 18.8 5 21.4 5.8C21.1 8.8 18.7 10.4 16 9.5Z" fill="#A7F3D0" />
+            <circle cx="16" cy="18.2" r="8.2" fill="#FFFFFF" />
+            <circle cx="13.2" cy="17.5" r="1.2" fill="#162B28" />
+            <circle cx="18.8" cy="17.5" r="1.2" fill="#162B28" />
+            <path d="M13.6 20.2Q16 22.2 18.4 20.2" stroke="#162B28" stroke-width="1.3" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 class="app-title">かるログ</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="btn-ai-status"
+          class="mode-chip"
+          title="AI連携設定を開く"
+          aria-label="AI連携の状態を確認して設定を開く"
+        >
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="ai-mode-label">オフライン応援</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-open-settings"
+          class="icon-button"
+          aria-label="設定を開く"
+          aria-haspopup="dialog"
+          aria-controls="settings-modal"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Character & Speech Section (Top of Screen) -->
+      <section class="character-stage" aria-label="パートナーキャラクター" data-emotion="normal" id="character-stage">
+        <div class="character-column">
+          <button
+            type="button"
+            id="character-trigger"
+            class="character-avatar-btn"
+            aria-label="キャラクターに話しかける"
+            title="タップするとひとこと話しかけます"
+          >
+            <div id="character-visual" class="character-visual"></div>
+          </button>
+          <span id="emotion-badge" class="emotion-badge" data-emotion="normal">
+            <span id="emotion-label">通常</span>
+          </span>
+        </div>
+
+        <div class="speech-column">
+          <div class="speech-meta">
+            <span id="character-name-display" class="character-name">ミント</span>
+            <span id="speech-source-tag" class="speech-source">パートナー</span>
+          </div>
+          <div class="speech-bubble" role="status" aria-live="polite" id="speech-bubble">
+            <p id="speech-text" class="speech-text">おはよう！今日も体重を記録して、無理なくペースを作っていこうね。</p>
+            <div id="speech-loading" class="speech-loading" hidden aria-label="返答を考え中">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Weight Logging Card -->
+      <section class="card weight-card" aria-labelledby="record-heading">
+        <div class="card-header-row">
+          <h2 id="record-heading" class="section-title">体重を記録</h2>
+          <div class="date-controls">
+            <label class="date-pill" for="input-date">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span id="date-display-text">今日</span>
+              <input type="date" id="input-date" class="date-native-input" aria-label="記録する日付" />
+            </label>
+            <button type="button" id="btn-jump-today" class="text-pill-btn" hidden>今日へ</button>
+          </div>
+        </div>
+
+        <form id="weight-form" class="weight-form" novalidate>
+          <div class="weight-input-wrap">
+            <label for="input-weight" class="sr-only">体重（kg）</label>
+            <input
+              type="number"
+              id="input-weight"
+              class="weight-number-input"
+              inputmode="decimal"
+              step="0.1"
+              min="20"
+              max="300"
+              value="60.0"
+              required
+              aria-describedby="record-hint"
+            />
+            <span class="weight-unit" aria-hidden="true">kg</span>
+          </div>
+
+          <p id="record-hint" class="record-hint">前回値から微調整してそのまま記録できます</p>
+
+          <div class="stepper-grid" role="group" aria-label="体重の微調整ボタン">
+            <button type="button" class="stepper-btn stepper-down-lg" data-delta="-0.5" aria-label="0.5キロ減らす">-0.5</button>
+            <button type="button" class="stepper-btn stepper-down" data-delta="-0.1" aria-label="0.1キロ減らす">-0.1</button>
+            <button type="button" class="stepper-btn stepper-up" data-delta="0.1" aria-label="0.1キロ増やす">+0.1</button>
+            <button type="button" class="stepper-btn stepper-up-lg" data-delta="0.5" aria-label="0.5キロ増やす">+0.5</button>
+          </div>
+
+          <button type="submit" id="btn-save-weight" class="primary-cta">
+            <span id="btn-save-label">今日の体重を記録する</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Compact Summary KPIs -->
+      <section class="summary-strip" aria-label="現在のサマリー">
+        <div class="metric-tile">
+          <span class="metric-label">前回比</span>
+          <strong id="stat-prev-diff" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">7日平均</span>
+          <strong id="stat-ma7" class="metric-value">--</strong>
+        </div>
+        <button type="button" id="tile-goal-btn" class="metric-tile metric-tile-interactive" aria-label="目標体重を設定または確認">
+          <span class="metric-label">目標まで</span>
+          <strong id="stat-goal-diff" class="metric-value">未設定</strong>
+        </button>
+      </section>
+
+      <!-- Weight Trend Chart Card -->
+      <section class="card chart-card" aria-labelledby="chart-heading">
+        <div class="chart-header">
+          <h2 id="chart-heading" class="section-title">体重トレンド</h2>
+          <div class="segmented-control" role="tablist" aria-label="表示期間の切り替え">
+            <button type="button" role="tab" id="range-7" class="segment-btn is-active" data-range="7" aria-selected="true">7日</button>
+            <button type="button" role="tab" id="range-30" class="segment-btn" data-range="30" aria-selected="false">30日</button>
+            <button type="button" role="tab" id="range-all" class="segment-btn" data-range="all" aria-selected="false">全期間</button>
+          </div>
+        </div>
+
+        <div class="chart-legend" aria-hidden="true">
+          <span class="legend-item">
+            <span class="legend-swatch swatch-daily"></span>日々の体重
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-trend"></span>7日移動平均
+          </span>
+          <span class="legend-item" id="legend-target" hidden>
+            <span class="legend-swatch swatch-target"></span>目標体重
+          </span>
+        </div>
+
+        <div class="chart-stage">
+          <canvas id="weight-chart" aria-label="日々の体重と7日間移動平均のグラフ"></canvas>
+          <div id="chart-empty" class="chart-empty">
+            <p class="chart-empty-title">まだ記録がありません</p>
+            <p class="chart-empty-sub">最初の体重を記録すると、日々の変化と7日平均の推移が表示されます。</p>
+            <button type="button" id="btn-seed-demo-inline" class="secondary-pill-btn">サンプルデータで試す</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent History Card -->
+      <section class="card history-card" aria-labelledby="history-heading">
+        <div class="card-header-row">
+          <h2 id="history-heading" class="section-title">最近の記録</h2>
+          <span id="history-count" class="history-count">0件</span>
+        </div>
+
+        <ul id="history-list" class="history-list" aria-live="polite"></ul>
+
+        <button type="button" id="btn-toggle-history" class="ghost-expand-btn" hidden>
+          すべての記録を表示
+        </button>
+      </section>
+    </main>
+
+    <!-- PWA Install Banner (shown only when browser fires beforeinstallprompt) -->
+    <div id="install-banner" class="install-banner" hidden>
+      <div class="install-banner-text">
+        <strong>ホーム画面に追加できます</strong>
+        <span>アプリのようにすぐ開いて記録できます</span>
+      </div>
+      <div class="install-banner-actions">
+        <button type="button" id="btn-install-pwa" class="install-btn">追加</button>
+        <button type="button" id="btn-dismiss-install" class="icon-button-sm" aria-label="閉じる">×</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Settings Modal (Bottom Sheet on Mobile) -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">設定</h2>
+        <button type="button" id="btn-close-settings" class="icon-button" aria-label="設定を閉じる">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="settings-form" class="modal-body">
+        <!-- Goal Weight -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">目標体重</h3>
+          <div class="field-row">
+            <label for="setting-target-weight" class="field-label">目標体重（kg）</label>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                id="setting-target-weight"
+                class="text-input"
+                inputmode="decimal"
+                step="0.1"
+                min="20"
+                max="300"
+                placeholder="例: 55.0"
+              />
+              <span class="unit-suffix">kg</span>
+            </div>
+          </div>
+          <p class="field-help">設定すると目標との差やグラフ上の目標ラインが表示されます。</p>
+        </div>
+
+        <!-- Gemini API -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">生成AI連携（Gemini API）</h3>
+          <div class="field-row">
+            <label for="setting-api-key" class="field-label">Gemini API キー</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="setting-api-key"
+                class="text-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="AIza...（未設定時はダミー応答）"
+              />
+              <button type="button" id="btn-toggle-key-visibility" class="inline-action-btn" aria-label="APIキーを表示または非表示">表示</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label for="setting-gemini-model" class="field-label">使用モデル</label>
+            <select id="setting-gemini-model" class="text-input select-input">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推奨）</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（軽量）</option>
+            </select>
+          </div>
+          <p class="field-help">
+            APIキーはこの端末のブラウザ（LocalStorage）にのみ保存されます。未設定の場合は体重変化に応じたオフライン応援メッセージが動作します。
+          </p>
+        </div>
+
+        <!-- Character Settings -->
+        <div class="settings-group">
+          <h3 class="settings-group-title">キャラクター設定</h3>
+          <div class="field-row">
+            <label for="setting-character-name" class="field-label">パートナー名</label>
+            <input
+              type="text"
+              id="setting-character-name"
+              class="text-input"
+              maxlength="16"
+              placeholder="ミント"
+            />
+          </div>
+
+          <label class="toggle-row" for="setting-use-png">
+            <span class="toggle-copy">
+              <span class="field-label">透過PNG画像を使う</span>
+              <span class="field-help-inline"><code>assets/character/{emotion}.png</code> を読み込みます（未配置時はSVG）</span>
+            </span>
+            <input type="checkbox" id="setting-use-png" class="toggle-checkbox" />
+          </label>
+
+          <div class="emotion-preview-block">
+            <span class="field-label">表情プレビュー</span>
+            <div class="emotion-preview-row" role="group" aria-label="5種類の表情プレビュー">
+              <button type="button" class="preview-chip" data-preview-emotion="normal">通常</button>
+              <button type="button" class="preview-chip" data-preview-emotion="happy">うれしい</button>
+              <button type="button" class="preview-chip" data-preview-emotion="cheer">応援</button>
+              <button type="button" class="preview-chip" data-preview-emotion="worry">心配</button>
+              <button type="button" class="preview-chip" data-preview-emotion="surprised">びっくり</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save Settings Button -->
+        <div class="modal-actions">
+          <button type="submit" id="btn-save-settings" class="primary-cta">設定を保存</button>
+        </div>
+
+        <!-- Data Management -->
+        <div class="settings-group settings-group-danger">
+          <h3 class="settings-group-title">データ管理</h3>
+          <div class="data-actions-grid">
+            <button type="button" id="btn-seed-demo" class="secondary-btn">サンプル14日分を追加</button>
+            <button type="button" id="btn-export-json" class="secondary-btn">JSONで書き出し</button>
+            <button type="button" id="btn-reset-data" class="danger-btn">体重データを全消去</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chart.js via CDN (per SPEC.md) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+  <!-- App Modules (build-free) -->
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/stats.js" defer></script>
+  <script src="./js/character.js" defer></script>
+  <script src="./js/ai.js" defer></script>
+  <script src="./js/chart.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>

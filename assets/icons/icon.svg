@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="かるログ アプリアイコン">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17B897" />
+      <stop offset="100%" stop-color="#0C876F" />
+    </linearGradient>
+    <linearGradient id="leaf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A7F3D0" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <circle cx="256" cy="284" r="142" fill="#FFFFFF" />
+  <path d="M256 146 C256 98, 294 74, 336 86 C332 132, 298 158, 256 146 Z" fill="url(#leaf)" />
+  <path d="M256 146 C248 112, 218 96, 192 108 C196 140, 224 156, 256 146 Z" fill="#6EE7B7" />
+  <circle cx="208" cy="272" r="15" fill="#162B28" />
+  <circle cx="304" cy="272" r="15" fill="#162B28" />
+  <circle cx="203" cy="267" r="4.5" fill="#FFFFFF" />
+  <circle cx="299" cy="267" r="4.5" fill="#FFFFFF" />
+  <ellipse cx="176" cy="300" rx="18" ry="10" fill="#FCA5A5" opacity="0.65" />
+  <ellipse cx="336" cy="300" rx="18" ry="10" fill="#FCA5A5" opacity="0.65" />
+  <path d="M226 308 Q256 338 286 308" fill="none" stroke="#162B28" stroke-width="11" stroke-linecap="round" />
+</svg>
