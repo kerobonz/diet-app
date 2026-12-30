@@ -124,15 +124,42 @@
   }
 
   /**
-   * Builds structured metrics for a given date (or the latest entry) to drive
-   * KPI cards, dummy reactions, and Gemini API payloads.
+   * Computes consecutive recorded calendar days ending at anchorDate.
    */
-  function buildMetrics(records, targetDate, targetWeight) {
+  function computeStreakDays(records, anchorDate) {
+    if (!Array.isArray(records) || records.length === 0 || !anchorDate) return 0;
+
+    const dateSet = new Set(records.map((r) => r.date));
+    if (!dateSet.has(anchorDate)) return 0;
+
+    const anchor = parseDateStr(anchorDate);
+    if (!anchor) return 0;
+
+    let streak = 0;
+    const cursor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+    while (true) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, '0');
+      const d = String(cursor.getDate()).padStart(2, '0');
+      const key = `${y}-${m}-${d}`;
+      if (!dateSet.has(key)) break;
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  /**
+   * Builds structured metrics for a given date (or the latest entry) to drive
+   * KPI cards and rule-based message selection.
+   */
+  function buildMetrics(records, targetDate, targetWeight, todayStr) {
+    const today = todayStr || getTodayDateStr();
     const series = computeSeriesWithMA7(records);
     if (series.length === 0) {
       return {
         hasData: false,
-        date: targetDate || getTodayDateStr(),
+        date: targetDate || today,
         weight: null,
         prevWeight: null,
         prevDiff: null,
@@ -141,6 +168,7 @@
         targetWeight: targetWeight ?? null,
         targetDiff: null,
         totalRecords: 0,
+        streakDays: 0,
       };
     }
 
@@ -160,6 +188,15 @@
       ? round1(entry.weight - Number(targetWeight))
       : null;
 
+    // For a specific targetDate (e.g. just recorded), compute streak ending on that date.
+    // For startup (targetDate omitted), count active streak if latest record is today or yesterday.
+    const rawStreak = computeStreakDays(series, entry.date);
+    const streakDays = targetDate
+      ? rawStreak
+      : diffDays(entry.date, today) <= 1
+        ? rawStreak
+        : 0;
+
     return {
       hasData: true,
       date: entry.date,
@@ -172,6 +209,7 @@
       targetWeight: hasTarget ? round1(Number(targetWeight)) : null,
       targetDiff,
       totalRecords: series.length,
+      streakDays,
     };
   }
 
@@ -185,6 +223,7 @@
     formatShortDate,
     formatSignedKg,
     computeSeriesWithMA7,
+    computeStreakDays,
     filterSeriesByRange,
     buildMetrics,
   };

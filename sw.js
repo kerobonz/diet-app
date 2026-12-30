@@ -1,14 +1,15 @@
-const CACHE_NAME = 'karulog-pwa-v1';
+const CACHE_NAME = 'karulog-pwa-v2';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './messages.json',
   './css/style.css',
   './js/storage.js',
   './js/stats.js',
   './js/character.js',
-  './js/ai.js',
+  './js/messages.js',
   './js/chart.js',
   './js/app.js',
   './assets/icons/icon.svg',
@@ -46,21 +47,34 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache Gemini API calls
-  if (url.hostname === 'generativelanguage.googleapis.com') {
-    return;
-  }
-
-  // Network-first for HTML navigation so updates arrive promptly
+  // Network-first for HTML navigation so app updates arrive promptly
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const cloned = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+          if (response && response.ok) {
+            const cloned = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Network-first (bypassing HTTP cache) for messages.json so edits reflect immediately
+  if (url.origin === self.location.origin && url.pathname.endsWith('/messages.json')) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((response) => {
+          if (response && response.ok) {
+            const cloned = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./messages.json')))
     );
     return;
   }

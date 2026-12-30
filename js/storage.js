@@ -3,12 +3,10 @@
 
   const RECORDS_KEY = 'karulog_records_v1';
   const SETTINGS_KEY = 'karulog_settings_v1';
-  const DIALOGUE_KEY = 'karulog_last_dialogue_v1';
+  const MESSAGE_HISTORY_KEY = 'karulog_message_history_v1';
 
   const DEFAULT_SETTINGS = {
     targetWeight: null,
-    apiKey: '',
-    geminiModel: 'gemini-2.5-flash',
     characterName: 'ミント',
     useCustomPng: false,
   };
@@ -88,11 +86,6 @@
 
     return {
       targetWeight: target,
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '',
-      geminiModel:
-        typeof parsed.geminiModel === 'string' && parsed.geminiModel.trim()
-          ? parsed.geminiModel.trim()
-          : DEFAULT_SETTINGS.geminiModel,
       characterName:
         typeof parsed.characterName === 'string' && parsed.characterName.trim()
           ? parsed.characterName.trim().slice(0, 16)
@@ -103,7 +96,21 @@
 
   function saveSettings(partial) {
     const current = getSettings();
-    const next = Object.assign({}, current, partial);
+    const next = {
+      targetWeight:
+        partial && Object.prototype.hasOwnProperty.call(partial, 'targetWeight')
+          ? partial.targetWeight
+          : current.targetWeight,
+      characterName:
+        partial && Object.prototype.hasOwnProperty.call(partial, 'characterName')
+          ? partial.characterName
+          : current.characterName,
+      useCustomPng:
+        partial && Object.prototype.hasOwnProperty.call(partial, 'useCustomPng')
+          ? partial.useCustomPng
+          : current.useCustomPng,
+    };
+
     if (
       next.targetWeight === '' ||
       next.targetWeight === null ||
@@ -114,24 +121,40 @@
     } else {
       next.targetWeight = round1(next.targetWeight);
     }
-    next.apiKey = typeof next.apiKey === 'string' ? next.apiKey.trim() : '';
+
     next.characterName =
       typeof next.characterName === 'string' && next.characterName.trim()
         ? next.characterName.trim().slice(0, 16)
         : DEFAULT_SETTINGS.characterName;
     next.useCustomPng = Boolean(next.useCustomPng);
+
     global.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     return next;
   }
 
-  function getLastDialogue() {
-    const raw = global.localStorage.getItem(DIALOGUE_KEY);
-    return safeParse(raw, null);
+  function getMessageHistory() {
+    const raw = global.localStorage.getItem(MESSAGE_HISTORY_KEY);
+    const parsed = safeParse(raw, null);
+    if (!parsed || typeof parsed !== 'object') {
+      return { lastText: '', byCategory: {} };
+    }
+    return {
+      lastText: typeof parsed.lastText === 'string' ? parsed.lastText : '',
+      byCategory:
+        parsed.byCategory && typeof parsed.byCategory === 'object'
+          ? parsed.byCategory
+          : {},
+    };
   }
 
-  function saveLastDialogue(dialogue) {
-    if (!dialogue || !dialogue.message) return;
-    global.localStorage.setItem(DIALOGUE_KEY, JSON.stringify(dialogue));
+  function saveMessageHistory(categoryId, text) {
+    if (typeof text !== 'string' || !text.trim()) return;
+    const history = getMessageHistory();
+    history.lastText = text;
+    if (typeof categoryId === 'string' && categoryId) {
+      history.byCategory[categoryId] = text;
+    }
+    global.localStorage.setItem(MESSAGE_HISTORY_KEY, JSON.stringify(history));
   }
 
   function formatDateLocal(dateObj) {
@@ -149,7 +172,11 @@
       60.5, 60.6, 60.3, 60.1, 60.2, 59.9, 59.8,
     ];
     const records = sampleWeights.map((weight, idx) => {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (sampleWeights.length - 1 - idx));
+      const d = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - (sampleWeights.length - 1 - idx)
+      );
       return {
         date: formatDateLocal(d),
         weight,
@@ -165,14 +192,11 @@
   }
 
   function exportDataJson() {
-    const settings = getSettings();
-    // Omit API key from exported backup for safety
-    const safeSettings = Object.assign({}, settings, { apiKey: '' });
     return JSON.stringify(
       {
         exportedAt: new Date().toISOString(),
         app: 'karulog-pwa',
-        settings: safeSettings,
+        settings: getSettings(),
         records: getRecords(),
       },
       null,
@@ -189,8 +213,8 @@
     clearRecords,
     getSettings,
     saveSettings,
-    getLastDialogue,
-    saveLastDialogue,
+    getMessageHistory,
+    saveMessageHistory,
     seedDemoRecords,
     exportDataJson,
   };

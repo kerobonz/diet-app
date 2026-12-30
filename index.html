@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>かるログ | キャラクターと続けるダイエット支援アプリ</title>
-  <meta name="description" content="体重だけのシンプル記録とキャラクターの表情・AI応援コメントで、毎日楽しく続けられるスマホ向けダイエット支援PWAアプリ。" />
+  <meta name="description" content="体重だけのシンプル記録とキャラクターの表情・応援メッセージで、毎日楽しく続けられるスマホ向けダイエット支援PWAアプリ。" />
   <meta name="theme-color" content="#109B80" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -45,17 +45,6 @@
       <div class="header-actions">
         <button
           type="button"
-          id="btn-ai-status"
-          class="mode-chip"
-          title="AI連携設定を開く"
-          aria-label="AI連携の状態を確認して設定を開く"
-        >
-          <span class="mode-dot" aria-hidden="true"></span>
-          <span id="ai-mode-label">オフライン応援</span>
-        </button>
-
-        <button
-          type="button"
           id="btn-open-settings"
           class="icon-button"
           aria-label="設定を開く"
@@ -94,10 +83,7 @@
             <span id="speech-source-tag" class="speech-source">パートナー</span>
           </div>
           <div class="speech-bubble" role="status" aria-live="polite" id="speech-bubble">
-            <p id="speech-text" class="speech-text">おはよう！今日も体重を記録して、無理なくペースを作っていこうね。</p>
-            <div id="speech-loading" class="speech-loading" hidden aria-label="返答を考え中">
-              <span></span><span></span><span></span>
-            </div>
+            <p id="speech-text" class="speech-text">おはよう！まずは今日の体重を記録して、ゆるやかにスタートしようね。</p>
           </div>
         </div>
       </section>
@@ -271,37 +257,6 @@
           <p class="field-help">設定すると目標との差やグラフ上の目標ラインが表示されます。</p>
         </div>
 
-        <!-- Gemini API -->
-        <div class="settings-group">
-          <h3 class="settings-group-title">生成AI連携（Gemini API）</h3>
-          <div class="field-row">
-            <label for="setting-api-key" class="field-label">Gemini API キー</label>
-            <div class="password-input-wrap">
-              <input
-                type="password"
-                id="setting-api-key"
-                class="text-input"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="AIza...（未設定時はダミー応答）"
-              />
-              <button type="button" id="btn-toggle-key-visibility" class="inline-action-btn" aria-label="APIキーを表示または非表示">表示</button>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <label for="setting-gemini-model" class="field-label">使用モデル</label>
-            <select id="setting-gemini-model" class="text-input select-input">
-              <option value="gemini-2.5-flash">gemini-2.5-flash（推奨）</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（軽量）</option>
-            </select>
-          </div>
-          <p class="field-help">
-            APIキーはこの端末のブラウザ（LocalStorage）にのみ保存されます。未設定の場合は体重変化に応じたオフライン応援メッセージが動作します。
-          </p>
-        </div>
-
         <!-- Character Settings -->
         <div class="settings-group">
           <h3 class="settings-group-title">キャラクター設定</h3>
@@ -361,7 +316,7 @@
   <script src="./js/storage.js" defer></script>
   <script src="./js/stats.js" defer></script>
   <script src="./js/character.js" defer></script>
-  <script src="./js/ai.js" defer></script>
+  <script src="./js/messages.js" defer></script>
   <script src="./js/chart.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
