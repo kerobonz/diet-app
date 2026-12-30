@@ -123,10 +123,10 @@ select:focus-visible {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(10px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
+  padding: calc(8px + var(--safe-top)) 14px calc(24px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* Header */
@@ -135,7 +135,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 2px 2px 4px;
+  padding: 2px 2px 2px;
 }
 
 .brand {
@@ -195,7 +195,7 @@ select:focus-visible {
 .app-main {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* Shared Card Surface */
@@ -203,7 +203,7 @@ select:focus-visible {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 16px;
   box-shadow: var(--shadow-card);
 }
 
@@ -212,7 +212,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .section-title {
@@ -228,49 +228,50 @@ select:focus-visible {
    ========================================================= */
 
 .character-stage {
-  display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 14px 16px 16px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(150deg, #ffffff 0%, hsl(166, 44%, 97%) 100%);
+  background: linear-gradient(170deg, #ffffff 0%, hsl(166, 44%, 97%) 100%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
   transition: background 0.35s ease;
 }
 
 .character-stage[data-emotion="happy"] {
-  background: linear-gradient(150deg, #ffffff 0%, hsl(42, 72%, 96%) 100%);
+  background: linear-gradient(170deg, #ffffff 0%, hsl(42, 72%, 96%) 100%);
 }
 
 .character-stage[data-emotion="cheer"] {
-  background: linear-gradient(150deg, #ffffff 0%, hsl(152, 58%, 95%) 100%);
+  background: linear-gradient(170deg, #ffffff 0%, hsl(152, 58%, 95%) 100%);
 }
 
 .character-stage[data-emotion="worry"] {
-  background: linear-gradient(150deg, #ffffff 0%, hsl(212, 55%, 96%) 100%);
+  background: linear-gradient(170deg, #ffffff 0%, hsl(212, 55%, 96%) 100%);
 }
 
 .character-stage[data-emotion="surprised"] {
-  background: linear-gradient(150deg, #ffffff 0%, hsl(352, 68%, 97%) 100%);
+  background: linear-gradient(170deg, #ffffff 0%, hsl(352, 68%, 97%) 100%);
 }
 
-.character-column {
+.character-hero {
+  width: 100%;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
 }
 
 .character-avatar-btn {
   position: relative;
-  width: 104px;
-  height: 104px;
+  width: 100%;
+  max-width: 80%;
+  height: clamp(220px, 60vw, 272px);
   padding: 0;
   border: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 62%, hsla(168, 56%, 88%, 0.55), transparent 72%);
+  border-radius: var(--radius-md);
+  background: radial-gradient(ellipse 68% 58% at 50% 62%, hsla(168, 56%, 88%, 0.42), transparent 72%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -278,17 +279,40 @@ select:focus-visible {
 }
 
 .character-visual {
-  width: 100px;
-  height: 100px;
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.character-visual svg,
+/* Subtle loading indicator shown only while initial image is downloading (never flashes default SVG) */
+.character-visual.is-loading:empty::after {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid hsla(168, 81%, 34%, 0.16);
+  border-top-color: hsla(168, 81%, 34%, 0.65);
+  animation: charSpinner 0.85s linear infinite;
+}
+
 .character-visual img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.character-visual svg {
+  width: auto;
+  height: auto;
+  max-width: 168px;
+  max-height: 168px;
   object-fit: contain;
   display: block;
   user-select: none;
@@ -330,21 +354,30 @@ select:focus-visible {
 }
 
 .speech-column {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
 }
 
 .speech-meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.speech-identity {
+  display: flex;
+  align-items: center;
   gap: 7px;
-  padding-left: 4px;
+  min-width: 0;
 }
 
 .character-name {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--ink-primary);
 }
@@ -353,18 +386,20 @@ select:focus-visible {
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--ink-muted);
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: var(--radius-pill);
   background: hsla(172, 24%, 20%, 0.06);
+  white-space: nowrap;
 }
 
 .speech-bubble {
   position: relative;
+  width: 100%;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
-  padding: 12px 14px;
-  min-height: 138px;
+  padding: 13px 16px;
+  min-height: 98px;
   display: flex;
   align-items: flex-start;
   box-shadow: 0 3px 12px hsla(172, 42%, 18%, 0.05);
@@ -378,20 +413,20 @@ select:focus-visible {
 .speech-bubble::before {
   content: '';
   position: absolute;
-  left: -7px;
-  top: 24px;
+  left: 50%;
+  top: -7px;
   width: 13px;
   height: 13px;
   background: #ffffff;
   border-left: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  transform: rotate(45deg);
-  border-bottom-left-radius: 2px;
+  border-top: 1px solid var(--border-subtle);
+  transform: translateX(-50%) rotate(45deg);
+  border-top-left-radius: 2px;
 }
 
 .speech-text {
   margin: 0;
-  font-size: 0.91rem;
+  font-size: 0.92rem;
   line-height: 1.55;
   color: var(--ink-primary);
   word-break: break-word;
@@ -1230,6 +1265,10 @@ select:focus-visible {
    Animations
    ========================================================= */
 
+@keyframes charSpinner {
+  to { transform: rotate(360deg); }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1246,6 +1285,7 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .character-visual.is-loading:empty::after,
   .modal-backdrop,
   .modal-sheet,
   .toast {

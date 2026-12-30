@@ -1,4 +1,6 @@
-const CACHE_NAME = 'karulog-pwa-v4';
+const CACHE_NAME = 'karulog-pwa-v5';
+const IMAGE_CACHE_NAME = 'karulog-images-v1';
+const CHARACTER_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
 
 const APP_SHELL_ASSETS = [
   './',
@@ -28,13 +30,14 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  const keepCaches = new Set([CACHE_NAME, IMAGE_CACHE_NAME]);
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => !keepCaches.has(key))
             .map((key) => caches.delete(key))
         )
       )
@@ -48,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Network-first for HTML navigation so app updates arrive promptly
+  // 1. Network-first for HTML navigation so app updates arrive promptly
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -64,12 +67,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first (bypassing HTTP cache) for messages.json, images/manifest.json, and character images
+  // 2. Network-first for messages.json and images/manifest.json so additions/deletions reflect immediately
   if (
     url.origin === self.location.origin &&
-    (url.pathname.endsWith('/messages.json') ||
-      url.pathname.endsWith('/images/manifest.json') ||
-      url.pathname.includes('/images/'))
+    (url.pathname.endsWith('/messages.json') || url.pathname.endsWith('/images/manifest.json'))
   ) {
     event.respondWith(
       fetch(new Request(request.url, { cache: 'no-cache' }))
@@ -100,7 +101,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for CDN resources (Chart.js, Google Fonts)
+  // 3. Cache-first for character image files under images/ for instant repeat rendering
+  if (
+    url.origin === self.location.origin &&
+    url.pathname.includes('/images/') &&
+    CHARACTER_IMAGE_EXT.test(url.pathname)
+  ) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => new Response('', { status: 404 }));
+        })
+      )
+    );
+    return;
+  }
+
+  // 4. Stale-while-revalidate for CDN resources (Chart.js, Google Fonts)
   if (url.origin !== self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -119,7 +144,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for local app assets
+  // 5. Cache-first for local app shell assets
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
