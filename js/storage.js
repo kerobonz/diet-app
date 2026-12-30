@@ -8,7 +8,6 @@
   const DEFAULT_SETTINGS = {
     targetWeight: null,
     characterName: 'ミント',
-    useCustomPng: false,
   };
 
   function safeParse(raw, fallback) {
@@ -90,7 +89,6 @@
         typeof parsed.characterName === 'string' && parsed.characterName.trim()
           ? parsed.characterName.trim().slice(0, 16)
           : DEFAULT_SETTINGS.characterName,
-      useCustomPng: Boolean(parsed.useCustomPng),
     };
   }
 
@@ -105,10 +103,6 @@
         partial && Object.prototype.hasOwnProperty.call(partial, 'characterName')
           ? partial.characterName
           : current.characterName,
-      useCustomPng:
-        partial && Object.prototype.hasOwnProperty.call(partial, 'useCustomPng')
-          ? partial.useCustomPng
-          : current.useCustomPng,
     };
 
     if (
@@ -126,7 +120,6 @@
       typeof next.characterName === 'string' && next.characterName.trim()
         ? next.characterName.trim().slice(0, 16)
         : DEFAULT_SETTINGS.characterName;
-    next.useCustomPng = Boolean(next.useCustomPng);
 
     global.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     return next;

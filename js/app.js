@@ -4,6 +4,7 @@
   const DEFAULT_INITIAL_WEIGHT = 60.0;
   const MIN_WEIGHT = 20.0;
   const MAX_WEIGHT = 300.0;
+  const TYPEWRITER_INTERVAL_MS = 35;
 
   let currentRange = '7';
   let showAllHistory = false;
@@ -12,6 +13,11 @@
   let messagesConfig = { ok: false, categories: [] };
   let deferredInstallPrompt = null;
   let toastTimer = null;
+
+  // Typewriter state
+  let typewriterTimer = null;
+  let typewriterFullText = '';
+  let isTypewriting = false;
 
   function $(id) {
     return document.getElementById(id);
@@ -35,11 +41,63 @@
     }, 2800);
   }
 
+  function stopTypewriter() {
+    if (typewriterTimer !== null) {
+      clearInterval(typewriterTimer);
+      typewriterTimer = null;
+    }
+    isTypewriting = false;
+    const bubble = $('speech-bubble');
+    if (bubble) bubble.classList.remove('is-typing');
+  }
+
+  function finishTypewriter() {
+    if (!isTypewriting) return false;
+    stopTypewriter();
+    const speechText = $('speech-text');
+    if (speechText) {
+      speechText.textContent = typewriterFullText;
+    }
+    return true;
+  }
+
+  function startTypewriter(text, instant) {
+    // Always clear previous timer before starting so text never interleaves
+    stopTypewriter();
+
+    const speechText = $('speech-text');
+    const bubble = $('speech-bubble');
+    typewriterFullText = typeof text === 'string' ? text : '';
+
+    if (!speechText) return;
+
+    const chars = Array.from(typewriterFullText);
+    if (instant || chars.length === 0) {
+      speechText.textContent = typewriterFullText;
+      return;
+    }
+
+    speechText.textContent = '';
+    isTypewriting = true;
+    if (bubble) bubble.classList.add('is-typing');
+
+    let index = 0;
+    typewriterTimer = setInterval(() => {
+      index += 1;
+      speechText.textContent = chars.slice(0, index).join('');
+      if (index >= chars.length) {
+        stopTypewriter();
+      }
+    }, TYPEWRITER_INTERVAL_MS);
+  }
+
   function updateCharacterDisplay(dialogue, options) {
     const { Character, Storage } = global.DietApp;
     const settings = Storage.getSettings();
     const emotion = Character.normalizeEmotion(dialogue.emotion);
     const text = dialogue.message || dialogue.text || '';
+    const instant = Boolean(options && options.instant);
+
     currentEmotion = emotion;
     currentDialogue = Object.assign({}, dialogue, { emotion, message: text });
 
@@ -47,7 +105,6 @@
     const visual = $('character-visual');
     const badge = $('emotion-badge');
     const label = $('emotion-label');
-    const speechText = $('speech-text');
     const sourceTag = $('speech-source-tag');
     const nameEl = $('character-name-display');
 
@@ -56,16 +113,7 @@
     if (label) label.textContent = Character.EMOTION_META[emotion].label;
     if (nameEl) nameEl.textContent = settings.characterName;
 
-    Character.renderCharacterVisual(visual, emotion, settings.useCustomPng);
-
-    if (speechText) {
-      speechText.hidden = false;
-      speechText.textContent = text;
-      // Re-trigger gentle text fade
-      speechText.style.animation = 'none';
-      void speechText.offsetWidth;
-      speechText.style.animation = '';
-    }
+    Character.renderCharacterVisual(visual, emotion);
 
     if (sourceTag) {
       if (dialogue.source === 'preview') {
@@ -76,6 +124,8 @@
         sourceTag.textContent = 'パートナー';
       }
     }
+
+    startTypewriter(text, instant);
 
     if (!options || options.recordHistory !== false) {
       Storage.saveMessageHistory(dialogue.categoryId, text);
@@ -347,7 +397,6 @@
     $('setting-target-weight').value =
       settings.targetWeight !== null ? settings.targetWeight.toFixed(1) : '';
     $('setting-character-name').value = settings.characterName;
-    $('setting-use-png').checked = settings.useCustomPng;
 
     document.querySelectorAll('.preview-chip').forEach((chip) => {
       chip.classList.toggle('is-active', chip.dataset.previewEmotion === currentEmotion);
@@ -385,7 +434,6 @@
     Storage.saveSettings({
       targetWeight,
       characterName: $('setting-character-name').value.trim() || 'ミント',
-      useCustomPng: $('setting-use-png').checked,
     });
 
     renderSummaryAndChart();
@@ -395,7 +443,7 @@
       message: Character.EMOTION_META[currentEmotion].sampleLine,
       source: 'rule',
     };
-    updateCharacterDisplay(active, { recordHistory: false });
+    updateCharacterDisplay(active, { recordHistory: false, instant: true });
 
     closeSettingsModal();
     showToast('設定を保存しました');
@@ -484,9 +532,23 @@
       syncDateControls();
     });
 
-    // Character tap interaction: pick another non-repeating message for current status
-    $('character-trigger').addEventListener('click', () => {
+    // Speech bubble tap: immediately finish typewriter if typing
+    $('speech-bubble').addEventListener('click', (event) => {
+      if (finishTypewriter()) {
+        event.stopPropagation();
+      }
+    });
+
+    // Character avatar tap: skip typewriter if typing, otherwise show another message
+    $('character-trigger').addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (finishTypewriter()) return;
       showContextualMessage(null);
+    });
+
+    // Character stage area tap: skip typewriter if typing
+    $('character-stage').addEventListener('click', () => {
+      finishTypewriter();
     });
 
     // Period switcher (7d / 30d / all)

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'karulog-pwa-v2';
+const CACHE_NAME = 'karulog-pwa-v3';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -63,10 +63,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first (bypassing HTTP cache) for messages.json so edits reflect immediately
-  if (url.origin === self.location.origin && url.pathname.endsWith('/messages.json')) {
+  // Network-first for messages.json and character images under images/ so uploads reflect immediately
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith('/messages.json') || url.pathname.includes('/images/'))
+  ) {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
+      fetch(new Request(request.url, { cache: 'no-cache' }))
         .then((response) => {
           if (response && response.ok) {
             const cloned = response.clone();
@@ -74,7 +77,9 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('./messages.json')))
+        .catch(() =>
+          caches.match(request).then((cached) => cached || new Response('', { status: 404 }))
+        )
     );
     return;
   }
