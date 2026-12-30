@@ -168,44 +168,6 @@ select:focus-visible {
   gap: 8px;
 }
 
-.mode-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--ink-secondary);
-  box-shadow: 0 1px 3px hsla(172, 30%, 20%, 0.04);
-  transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
-}
-
-.mode-chip:active {
-  transform: scale(0.96);
-}
-
-.mode-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ink-muted);
-  transition: background-color 0.2s ease;
-}
-
-.mode-chip.is-ai-active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: hsla(168, 81%, 34%, 0.2);
-}
-
-.mode-chip.is-ai-active .mode-dot {
-  background: var(--accent);
-}
-
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -438,33 +400,6 @@ select:focus-visible {
   color: var(--ink-primary);
   word-break: break-word;
   animation: fadeSlideUp 0.25s ease;
-}
-
-.speech-loading {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 2px;
-}
-
-.speech-loading[hidden] {
-  display: none;
-}
-
-.speech-loading span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: dotBounce 1.1s infinite ease-in-out;
-}
-
-.speech-loading span:nth-child(2) {
-  animation-delay: 0.16s;
-}
-
-.speech-loading span:nth-child(3) {
-  animation-delay: 0.32s;
 }
 
 /* =========================================================
@@ -1243,27 +1178,6 @@ select:focus-visible {
   pointer-events: none;
 }
 
-.password-input-wrap {
-  display: flex;
-  gap: 8px;
-}
-
-.password-input-wrap .text-input {
-  flex: 1;
-}
-
-.inline-action-btn {
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--bg-surface);
-  color: var(--ink-secondary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .toggle-row {
   display: flex;
   align-items: center;
@@ -1374,11 +1288,6 @@ select:focus-visible {
   }
 }
 
-@keyframes dotBounce {
-  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
-  40% { transform: translateY(-4px); opacity: 1; }
-}
-
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1397,7 +1306,6 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .character-visual,
   .speech-text,
-  .speech-loading span,
   .modal-backdrop,
   .modal-sheet,
   .toast {

@@ -8,6 +8,8 @@
   let currentRange = '7';
   let showAllHistory = false;
   let currentEmotion = 'normal';
+  let currentDialogue = null;
+  let messagesConfig = { ok: false, categories: [] };
   let deferredInstallPrompt = null;
   let toastTimer = null;
 
@@ -33,19 +35,13 @@
     }, 2800);
   }
 
-  function setSpeechLoading(isLoading) {
-    const textEl = $('speech-text');
-    const loadingEl = $('speech-loading');
-    if (!textEl || !loadingEl) return;
-    textEl.hidden = isLoading;
-    loadingEl.hidden = !isLoading;
-  }
-
   function updateCharacterDisplay(dialogue, options) {
     const { Character, Storage } = global.DietApp;
     const settings = Storage.getSettings();
     const emotion = Character.normalizeEmotion(dialogue.emotion);
+    const text = dialogue.message || dialogue.text || '';
     currentEmotion = emotion;
+    currentDialogue = Object.assign({}, dialogue, { emotion, message: text });
 
     const stage = $('character-stage');
     const visual = $('character-visual');
@@ -62,9 +58,9 @@
 
     Character.renderCharacterVisual(visual, emotion, settings.useCustomPng);
 
-    setSpeechLoading(false);
     if (speechText) {
-      speechText.textContent = dialogue.message;
+      speechText.hidden = false;
+      speechText.textContent = text;
       // Re-trigger gentle text fade
       speechText.style.animation = 'none';
       void speechText.offsetWidth;
@@ -72,31 +68,28 @@
     }
 
     if (sourceTag) {
-      if (dialogue.source === 'gemini') {
-        sourceTag.textContent = 'Gemini AI';
-      } else if (dialogue.source === 'preview') {
+      if (dialogue.source === 'preview') {
         sourceTag.textContent = 'プレビュー';
+      } else if (dialogue.categoryName) {
+        sourceTag.textContent = dialogue.categoryName;
       } else {
         sourceTag.textContent = 'パートナー';
       }
     }
 
-    if (!options || options.persist !== false) {
-      Storage.saveLastDialogue({
-        emotion,
-        message: dialogue.message,
-        source: dialogue.source || 'offline',
-      });
+    if (!options || options.recordHistory !== false) {
+      Storage.saveMessageHistory(dialogue.categoryId, text);
     }
   }
 
-  function updateAiStatusChip(settings) {
-    const chip = $('btn-ai-status');
-    const label = $('ai-mode-label');
-    if (!chip || !label) return;
-    const hasKey = Boolean(settings.apiKey);
-    chip.classList.toggle('is-ai-active', hasKey);
-    label.textContent = hasKey ? 'Gemini AI' : 'オフライン応援';
+  function showContextualMessage(targetDate) {
+    const { Storage, Stats, Messages } = global.DietApp;
+    const records = Storage.getRecords();
+    const settings = Storage.getSettings();
+    const metrics = Stats.buildMetrics(records, targetDate || null, settings.targetWeight);
+    const history = Storage.getMessageHistory();
+    const selected = Messages.selectMessage(messagesConfig, metrics, history);
+    updateCharacterDisplay(selected);
   }
 
   function syncDateControls() {
@@ -322,12 +315,11 @@
     });
   }
 
-  async function handleWeightSubmit(event) {
+  function handleWeightSubmit(event) {
     event.preventDefault();
-    const { Storage, Stats, AI } = global.DietApp;
+    const { Storage, Stats } = global.DietApp;
     const dateInput = $('input-date');
     const weightInput = $('input-weight');
-    const saveBtn = $('btn-save-weight');
 
     const date = dateInput.value || Stats.getTodayDateStr();
     const rawVal = Number(weightInput.value);
@@ -341,29 +333,11 @@
     const weight = clampWeight(rawVal);
     weightInput.value = weight.toFixed(1);
 
-    const records = Storage.saveRecord(date, weight);
-    const settings = Storage.getSettings();
-    const metrics = Stats.buildMetrics(records, date, settings.targetWeight);
-
+    Storage.saveRecord(date, weight);
     syncDateControls();
     renderSummaryAndChart();
+    showContextualMessage(date);
     showToast(`${weight.toFixed(1)} kg を記録しました`);
-
-    // Request character dialogue (Gemini API or offline dummy)
-    saveBtn.disabled = true;
-    if (settings.apiKey) {
-      setSpeechLoading(true);
-    }
-
-    try {
-      const reply = await AI.requestCharacterReply(metrics, settings);
-      updateCharacterDisplay(reply);
-      if (reply.source === 'fallback') {
-        showToast(`AI応答に失敗したためオフライン応援を表示しました（${reply.errorReason}）`);
-      }
-    } finally {
-      saveBtn.disabled = false;
-    }
   }
 
   function openSettingsModal(focusId) {
@@ -372,10 +346,6 @@
 
     $('setting-target-weight').value =
       settings.targetWeight !== null ? settings.targetWeight.toFixed(1) : '';
-    $('setting-api-key').value = settings.apiKey;
-    $('setting-api-key').type = 'password';
-    $('btn-toggle-key-visibility').textContent = '表示';
-    $('setting-gemini-model').value = settings.geminiModel;
     $('setting-character-name').value = settings.characterName;
     $('setting-use-png').checked = settings.useCustomPng;
 
@@ -412,31 +382,27 @@
       targetWeight = clampWeight(parsed);
     }
 
-    const updated = Storage.saveSettings({
+    Storage.saveSettings({
       targetWeight,
-      apiKey: $('setting-api-key').value.trim(),
-      geminiModel: $('setting-gemini-model').value,
       characterName: $('setting-character-name').value.trim() || 'ミント',
       useCustomPng: $('setting-use-png').checked,
     });
 
-    updateAiStatusChip(updated);
     renderSummaryAndChart();
 
-    // Refresh character name & PNG/SVG visual immediately
-    const last = Storage.getLastDialogue() || {
+    const active = currentDialogue || {
       emotion: currentEmotion,
       message: Character.EMOTION_META[currentEmotion].sampleLine,
-      source: 'offline',
+      source: 'rule',
     };
-    updateCharacterDisplay(last, { persist: false });
+    updateCharacterDisplay(active, { recordHistory: false });
 
     closeSettingsModal();
     showToast('設定を保存しました');
   }
 
   function seedDemoDataWithConfirm() {
-    const { Storage, Stats, AI } = global.DietApp;
+    const { Storage, Stats } = global.DietApp;
     const existing = Storage.getRecords();
     if (existing.length > 0) {
       const ok = global.confirm(
@@ -445,14 +411,11 @@
       if (!ok) return;
     }
 
-    const records = Storage.seedDemoRecords();
-    const settings = Storage.getSettings();
-    const metrics = Stats.buildMetrics(records, null, settings.targetWeight);
-
+    Storage.seedDemoRecords();
     $('input-date').value = Stats.getTodayDateStr();
     syncDateControls();
     renderSummaryAndChart();
-    updateCharacterDisplay(AI.generateDummyResponse(metrics));
+    showContextualMessage(null);
     closeSettingsModal();
     showToast('14日分のサンプルデータを読み込みました');
   }
@@ -500,7 +463,7 @@
   }
 
   function bindEvents() {
-    const { Storage, Stats, Character, AI } = global.DietApp;
+    const { Storage, Stats, Character } = global.DietApp;
 
     // Weight form
     $('weight-form').addEventListener('submit', handleWeightSubmit);
@@ -521,12 +484,9 @@
       syncDateControls();
     });
 
-    // Character tap interaction
+    // Character tap interaction: pick another non-repeating message for current status
     $('character-trigger').addEventListener('click', () => {
-      const records = Storage.getRecords();
-      const settings = Storage.getSettings();
-      const metrics = Stats.buildMetrics(records, null, settings.targetWeight);
-      updateCharacterDisplay(AI.generateTapDialogue(metrics));
+      showContextualMessage(null);
     });
 
     // Period switcher (7d / 30d / all)
@@ -561,6 +521,7 @@
           Storage.deleteRecord(date);
           syncDateControls();
           renderSummaryAndChart();
+          showContextualMessage(null);
           showToast(`${date} の記録を削除しました`);
         }
       }
@@ -573,7 +534,6 @@
 
     // Settings modal open/close triggers
     $('btn-open-settings').addEventListener('click', () => openSettingsModal());
-    $('btn-ai-status').addEventListener('click', () => openSettingsModal('setting-api-key'));
     $('tile-goal-btn').addEventListener('click', () => openSettingsModal('setting-target-weight'));
     $('btn-close-settings').addEventListener('click', closeSettingsModal);
     $('settings-modal').addEventListener('click', (event) => {
@@ -589,14 +549,6 @@
 
     $('settings-form').addEventListener('submit', handleSettingsSubmit);
 
-    // Toggle API key visibility
-    $('btn-toggle-key-visibility').addEventListener('click', () => {
-      const input = $('setting-api-key');
-      const isPassword = input.type === 'password';
-      input.type = isPassword ? 'text' : 'password';
-      $('btn-toggle-key-visibility').textContent = isPassword ? '隠す' : '表示';
-    });
-
     // 5-Emotion preview buttons in settings
     document.querySelectorAll('.preview-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -610,7 +562,7 @@
             message: Character.EMOTION_META[emo].sampleLine,
             source: 'preview',
           },
-          { persist: false }
+          { recordHistory: false }
         );
       });
     });
@@ -638,35 +590,27 @@
         Storage.clearRecords();
         syncDateControls();
         renderSummaryAndChart();
-        updateCharacterDisplay(AI.generateDummyResponse({ hasData: false }));
+        showContextualMessage(null);
         closeSettingsModal();
         showToast('体重データをすべて削除しました');
       }
     });
   }
 
-  function init() {
-    const { Storage, Stats, AI } = global.DietApp;
+  async function init() {
+    const { Stats, Messages } = global.DietApp;
     const today = Stats.getTodayDateStr();
-    const settings = Storage.getSettings();
 
     $('input-date').value = today;
-    updateAiStatusChip(settings);
     syncDateControls();
     renderSummaryAndChart();
-
-    const savedDialogue = Storage.getLastDialogue();
-    if (savedDialogue && savedDialogue.message) {
-      updateCharacterDisplay(savedDialogue, { persist: false });
-    } else {
-      const records = Storage.getRecords();
-      const metrics = Stats.buildMetrics(records, null, settings.targetWeight);
-      updateCharacterDisplay(AI.generateDummyResponse(metrics), { persist: false });
-    }
-
     bindEvents();
     setupInstallBanner();
     registerServiceWorker();
+
+    // Load messages.json (falls back gracefully on error) and pick startup message
+    messagesConfig = await Messages.loadMessages();
+    showContextualMessage(null);
   }
 
   document.addEventListener('DOMContentLoaded', init);
