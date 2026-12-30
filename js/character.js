@@ -44,6 +44,8 @@
 
   let imageManifest = createEmptyManifest();
   const imageAvailability = Object.create(null); // url -> 'available' | 'missing'
+  const imageLoadPromises = Object.create(null); // url -> Promise<boolean>
+  const preloadedImages = Object.create(null); // url -> Image (keeps bitmap warm in memory)
   const lastSelectedByEmotion = Object.create(null); // emotion -> url
   let renderCounter = 0;
 
@@ -148,6 +150,98 @@
   }
 
   /**
+   * Loads a single image URL via Image() and deduplicates in-flight requests.
+   * Resolves to true when loaded (and decoded if supported), or false on explicit onerror.
+   */
+  function ensureImageLoaded(src) {
+    if (!src) return Promise.resolve(false);
+    if (imageAvailability[src] === 'available') return Promise.resolve(true);
+    if (imageAvailability[src] === 'missing') return Promise.resolve(false);
+    if (imageLoadPromises[src]) return imageLoadPromises[src];
+
+    if (typeof Image === 'undefined') {
+      imageAvailability[src] = 'missing';
+      return Promise.resolve(false);
+    }
+
+    const promise = new Promise((resolve) => {
+      const probe = new Image();
+      probe.decoding = 'async';
+
+      const finishSuccess = () => {
+        imageAvailability[src] = 'available';
+        preloadedImages[src] = probe;
+        delete imageLoadPromises[src];
+        resolve(true);
+      };
+
+      const finishError = () => {
+        imageAvailability[src] = 'missing';
+        delete imageLoadPromises[src];
+        resolve(false);
+      };
+
+      probe.onload = () => {
+        if (typeof probe.decode === 'function') {
+          probe.decode().then(finishSuccess, finishSuccess);
+        } else {
+          finishSuccess();
+        }
+      };
+      probe.onerror = finishError;
+      probe.src = src;
+    });
+
+    imageLoadPromises[src] = promise;
+    return promise;
+  }
+
+  /**
+   * Preloads registered character images in the background so switching emotions is instant.
+   * Loads the priority emotion (and normal) first so initial display is never starved for bandwidth.
+   */
+  function preloadImages(priorityEmotion) {
+    if (typeof Image === 'undefined') return Promise.resolve();
+
+    const orderedEmotions = [];
+    if (priorityEmotion) {
+      orderedEmotions.push(normalizeEmotion(priorityEmotion));
+    }
+    for (const emo of VALID_EMOTIONS) {
+      if (!orderedEmotions.includes(emo)) {
+        orderedEmotions.push(emo);
+      }
+    }
+
+    const priorityUrls = [];
+    const backgroundUrls = [];
+    const seen = new Set();
+
+    orderedEmotions.forEach((emo, emoIdx) => {
+      const urls = imageManifest[emo] || [];
+      for (const url of urls) {
+        if (seen.has(url) || imageAvailability[url] === 'available' || imageAvailability[url] === 'missing') {
+          continue;
+        }
+        seen.add(url);
+        if (emoIdx === 0) {
+          priorityUrls.push(url);
+        } else {
+          backgroundUrls.push(url);
+        }
+      }
+    });
+
+    // Wait for priority emotion first, then preload remaining emotions sequentially in background
+    const loadPriority = Promise.all(priorityUrls.map((url) => ensureImageLoaded(url)));
+    return loadPriority.then(async () => {
+      for (const url of backgroundUrls) {
+        await ensureImageLoaded(url);
+      }
+    });
+  }
+
+  /**
    * Selects an image URL for the given emotion:
    * - 0 images -> null (caller falls back to SVG)
    * - 1 image -> that image
@@ -188,7 +282,7 @@
 
     // Base body & sprout shared across all 5 expressions
     const baseHeader = `
-      <svg viewBox="0 0 160 160" width="100" height="100" role="img" aria-label="${EMOTION_META[e].alt}">
+      <svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="${EMOTION_META[e].alt}">
         <defs>
           <radialGradient id="bodyGrad-${e}" cx="45%" cy="35%" r="65%">
             <stop offset="0%" stop-color="#FFFFFF" />
@@ -293,7 +387,18 @@
     return `${baseHeader}${face}</svg>`;
   }
 
+  function setLoadingState(container, isLoading) {
+    if (!container || !container.classList) return;
+    container.classList.toggle('is-loading', Boolean(isLoading));
+  }
+
+  function mountFallbackSvg(container, emotion) {
+    setLoadingState(container, false);
+    container.innerHTML = buildMascotSvg(emotion);
+  }
+
   function mountImageElement(container, src, alt, emotion, onBroken) {
+    setLoadingState(container, false);
     const img = document.createElement('img');
     img.src = src;
     img.alt = alt;
@@ -303,7 +408,7 @@
       if (typeof onBroken === 'function') {
         onBroken();
       } else {
-        container.innerHTML = buildMascotSvg(emotion);
+        mountFallbackSvg(container, emotion);
       }
     };
     container.innerHTML = '';
@@ -311,9 +416,10 @@
   }
 
   /**
-   * Renders the character statically (no bounce/scale animation).
-   * Selects from images/manifest.json for the target emotion (single -> that image,
-   * multiple -> random image) and falls back cleanly to built-in SVG if empty or broken.
+   * Renders the character statically (no bounce/scale animation) without flashing
+   * the default SVG while a real image is still downloading.
+   * Fallback SVG is shown ONLY when no image is registered for the emotion or all
+   * registered candidates fail with an explicit load error.
    */
   function renderCharacterVisual(container, emotion, options) {
     if (!container) return;
@@ -336,8 +442,9 @@
         randomFn: opts.randomFn,
       });
 
+      // Fallback SVG ONLY when no images are registered or all candidates errored
       if (!src) {
-        container.innerHTML = buildMascotSvg(e);
+        mountFallbackSvg(container, e);
         return;
       }
 
@@ -349,47 +456,32 @@
         return;
       }
 
-      // Show SVG placeholder immediately so UI is never blank while probing
-      if (!container.firstChild) {
-        container.innerHTML = buildMascotSvg(e);
-      }
+      // While downloading: NEVER flash default SVG. Keep subtle loading state (or existing image).
+      setLoadingState(container, true);
 
-      if (typeof Image === 'undefined') {
-        container.innerHTML = buildMascotSvg(e);
-        return;
-      }
-
-      const probe = new Image();
-      probe.onload = function () {
-        imageAvailability[src] = 'available';
+      ensureImageLoaded(src).then((ok) => {
         if (container.dataset.renderToken !== token) return;
-        lastSelectedByEmotion[e] = src;
-        mountImageElement(container, src, alt, e, () => tryNext(false));
-      };
-      probe.onerror = function () {
-        imageAvailability[src] = 'missing';
-        tryNext(false);
-      };
-      probe.src = src;
+        if (ok) {
+          lastSelectedByEmotion[e] = src;
+          mountImageElement(container, src, alt, e, () => tryNext(false));
+        } else {
+          tryNext(false);
+        }
+      });
     }
 
-    // If no manifest image exists for this emotion, render SVG directly with zero probes
-    const initialCandidate = selectImageForEmotion(e, { keepCurrent: Boolean(opts.keepCurrent) });
-    if (!initialCandidate) {
-      container.innerHTML = buildMascotSvg(e);
-      return;
-    }
-
-    // Set fallback SVG before async probe if switching emotions and nothing is cached yet
-    if (imageAvailability[initialCandidate] !== 'available') {
-      container.innerHTML = buildMascotSvg(e);
-    }
     tryNext(Boolean(opts.keepCurrent));
   }
 
   function clearImageCache() {
     for (const key of Object.keys(imageAvailability)) {
       delete imageAvailability[key];
+    }
+    for (const key of Object.keys(imageLoadPromises)) {
+      delete imageLoadPromises[key];
+    }
+    for (const key of Object.keys(preloadedImages)) {
+      delete preloadedImages[key];
     }
     for (const key of Object.keys(lastSelectedByEmotion)) {
       delete lastSelectedByEmotion[key];
@@ -407,6 +499,8 @@
     setImageManifest,
     getImageManifest,
     loadImageManifest,
+    ensureImageLoaded,
+    preloadImages,
     selectImageForEmotion,
     buildMascotSvg,
     renderCharacterVisual,

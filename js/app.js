@@ -683,6 +683,9 @@
     ]);
     messagesConfig = loadedMessages;
     showContextualMessage(null);
+
+    // Preload all registered character images in the background (prioritizing the initial emotion)
+    Character.preloadImages(currentEmotion);
   }
 
   document.addEventListener('DOMContentLoaded', init);

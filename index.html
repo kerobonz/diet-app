@@ -60,9 +60,9 @@
     </header>
 
     <main class="app-main">
-      <!-- Character & Speech Section (Top of Screen) -->
+      <!-- Character & Speech Section (Top of Screen: Vertical Showcase) -->
       <section class="character-stage" aria-label="パートナーキャラクター" data-emotion="normal" id="character-stage">
-        <div class="character-column">
+        <div class="character-hero">
           <button
             type="button"
             id="character-trigger"
@@ -70,16 +70,18 @@
             aria-label="キャラクターに話しかける"
             title="タップするとひとこと話しかけます"
           >
-            <div id="character-visual" class="character-visual"></div>
+            <div id="character-visual" class="character-visual is-loading"></div>
           </button>
-          <span id="emotion-badge" class="emotion-badge" data-emotion="normal">
-            <span id="emotion-label">通常</span>
-          </span>
         </div>
 
         <div class="speech-column">
           <div class="speech-meta">
-            <span id="character-name-display" class="character-name">ミント</span>
+            <div class="speech-identity">
+              <span id="character-name-display" class="character-name">ミント</span>
+              <span id="emotion-badge" class="emotion-badge" data-emotion="normal">
+                <span id="emotion-label">通常</span>
+              </span>
+            </div>
             <span id="speech-source-tag" class="speech-source">パートナー</span>
           </div>
           <div class="speech-bubble" role="status" aria-live="polite" id="speech-bubble">
