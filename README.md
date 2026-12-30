@@ -7,24 +7,28 @@
 
 - **かんたん体重記録**: 前回体重を初期値として表示し、`-0.5 / -0.1 / +0.1 / +0.5` の微調整ボタン（長押し連続増減対応）で片手入力できます。日付はデフォルトで今日、過去日付の追記・上書き・削除にも対応します。
 - **体重トレンドグラフ（Chart.js）**: 日々の体重（折れ線）と **7日間移動平均（トレンド体重）**、設定時は目標体重ラインを重ねて表示。`7日 / 30日 / 全期間` で切り替えできます。
-- **キャラクター表示＆5種類の表情連動**: `normal` / `happy` / `cheer` / `worry` / `surprised` の5表情に対応。各表情フォルダ内の `main.png` を優先読み込みし、未配置時は内蔵SVGに自動フォールバックします。
+- **キャラクター表示＆5種類の表情連動**: `normal` / `happy` / `cheer` / `worry` / `surprised` の5表情に対応。各表情フォルダに好きなファイル名の画像を入れるだけで自動反映され（複数枚ある場合はランダム表示）、未配置時は内蔵SVGに自動フォールバックします。
 - **セリフのタイプライター表示**: 1文字あたり約35msで一文字ずつ表示し、表示途中に吹き出しやキャラエリアをタップすると即座に全文表示（スキップ）できます。
 - **ルールベースのセリフ管理（`messages.json`）**: 体重記録時・起動時・キャラクタータップ時に、`messages.json` の優先度（`priority`）順に条件を判定し、一致したカテゴリからランダムでセリフと表情を表示します（2件以上候補がある場合は同じセリフが連続しません）。
-- **PWA 対応**: `manifest.json` と `sw.js` により、スマホのホーム画面に追加してアプリのように利用できます。`messages.json` と `images/` 配下の画像はネットワーク優先で取得されるため、更新後もすぐ反映されます。
+- **PWA 対応**: `manifest.json` と `sw.js` により、スマホのホーム画面に追加してアプリのように利用できます。`messages.json`・`images/manifest.json`・`images/` 配下の画像はネットワーク優先で取得されるため、更新後もすぐ反映されます。
 
-## キャラクター画像のアップロード方法
+## キャラクター画像のアップロード方法（ファイル名自由・自動反映）
 
-各表情に対応する `images/<表情>/` フォルダの中に **`main.png`** というファイル名で画像（透過PNG推奨・正方形目安）をアップロードすると、自動で反映されます。
+ファイル名を `main.png` などに変更する必要はありません。**好きなファイル名のまま**、各表情に対応するフォルダに画像（`.png` / `.jpg` / `.jpeg` / `.webp`、透過PNG推奨）をアップロードするだけで自動反映されます。
 
-| 表情（`emotion`） | アップロード先パス |
+| 表情（`emotion`） | アップロード先フォルダ |
 | --- | --- |
-| 通常 (`normal`) | `images/normal/main.png` |
-| うれしい (`happy`) | `images/happy/main.png` |
-| 応援 (`cheer`) | `images/cheer/main.png` |
-| 心配 (`worry`) | `images/worry/main.png` |
-| びっくり (`surprised`) | `images/surprised/main.png` |
+| 通常 (`normal`) | `images/normal/` |
+| うれしい (`happy`) | `images/happy/` |
+| 応援 (`cheer`) | `images/cheer/` |
+| 心配 (`worry`) | `images/worry/` |
+| びっくり (`surprised`) | `images/surprised/` |
 
-- まだ `main.png` を置いていない表情や読み込みに失敗した場合は、自動的に内蔵の仮SVG表示にフォールバックされるため、1表情ずつ順番に追加しても崩れません。
+- **自動一覧更新（GitHub Actions）**: `images/` 配下に画像を追加・削除・変更すると、`.github/workflows/update-image-manifest.yml` が自動実行され、`images/manifest.json` を更新・コミット＆プッシュします（GitHub の Actions タブから手動実行も可能です）。
+- **複数枚対応＆フォールバック**:
+  - フォルダ内に **1枚** ある場合：その画像を表示
+  - フォルダ内に **複数枚** ある場合：表示のたびにランダムで1枚を表示
+  - **0枚** の場合や読み込みに失敗した場合：自動で内蔵の仮SVG表示にフォールバック
 
 ## セリフの編集方法（スマホの GitHub アプリ対応）
 
@@ -88,9 +92,10 @@
 
 ## ローカルでの起動方法（ビルド不要）
 
-静的ファイルのみで構成されているため、任意の静的HTTPサーバーでそのまま動作します。
+静的ファイルのみで構成されているため、任意の静的HTTPサーバーでそのまま動作します。ローカルで `images/` 配下に画像を追加した場合は、以下のコマンドで `images/manifest.json` を再生成できます。
 
 ```bash
+node scripts/generate-image-manifest.js
 python3 -m http.server 8080
 ```
 
@@ -100,25 +105,30 @@ python3 -m http.server 8080
 
 ```text
 .
-├── index.html               # アプリ本体（SPA）
-├── messages.json            # キャラクターのセリフ・発動条件ルール定義
-├── manifest.json            # PWA マニフェスト
-├── sw.js                    # Service Worker（オフラインキャッシュ・優先更新）
+├── .github/workflows/
+│   └── update-image-manifest.yml # 画像変更時に images/manifest.json を自動更新
+├── scripts/
+│   └── generate-image-manifest.js # images/<emotion>/ をスキャンする生成スクリプト
+├── index.html                    # アプリ本体（SPA）
+├── messages.json                 # キャラクターのセリフ・発動条件ルール定義
+├── manifest.json                 # PWA マニフェスト
+├── sw.js                         # Service Worker（オフラインキャッシュ・優先更新）
 ├── images/
-│   ├── normal/              # 通常表情の画像（main.png を配置）
-│   ├── happy/               # うれしい表情の画像（main.png を配置）
-│   ├── cheer/               # 応援表情の画像（main.png を配置）
-│   ├── worry/               # 心配表情の画像（main.png を配置）
-│   └── surprised/           # びっくり表情の画像（main.png を配置）
+│   ├── manifest.json             # 各表情フォルダの画像一覧（自動生成）
+│   ├── normal/                   # 通常表情の画像（好きなファイル名で配置）
+│   ├── happy/                    # うれしい表情の画像（好きなファイル名で配置）
+│   ├── cheer/                    # 応援表情の画像（好きなファイル名で配置）
+│   ├── worry/                    # 心配表情の画像（好きなファイル名で配置）
+│   └── surprised/                # びっくり表情の画像（好きなファイル名で配置）
 ├── css/
-│   └── style.css            # スマホ縦画面向けデザインシステム
+│   └── style.css                 # スマホ縦画面向けデザインシステム
 ├── js/
-│   ├── storage.js           # LocalStorage 永続化・セリフ履歴・デモデータ生成
-│   ├── stats.js             # 7日間移動平均・連続記録日数・期間フィルタ計算
-│   ├── character.js         # images/<emotion>/main.png 優先読込・SVGフォールバック
-│   ├── messages.js          # ルール優先度判定・非連続ランダム選出・フォールバック制御
-│   ├── chart.js             # Chart.js グラフ描画
-│   └── app.js               # UIイベント・タイプライター演出・PWA登録・全体制御
+│   ├── storage.js                # LocalStorage 永続化・セリフ履歴・デモデータ生成
+│   ├── stats.js                  # 7日間移動平均・連続記録日数・期間フィルタ計算
+│   ├── character.js              # images/manifest.json 読込・ランダム表示・SVGフォールバック
+│   ├── messages.js               # ルール優先度判定・非連続ランダム選出・フォールバック制御
+│   ├── chart.js                  # Chart.js グラフ描画
+│   └── app.js                    # UIイベント・タイプライター演出・PWA登録・全体制御
 └── assets/
-    └── icons/               # PWA アプリアイコン（SVG / PNG）
+    └── icons/                    # PWA アプリアイコン（SVG / PNG）
 ```

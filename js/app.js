@@ -113,7 +113,9 @@
     if (label) label.textContent = Character.EMOTION_META[emotion].label;
     if (nameEl) nameEl.textContent = settings.characterName;
 
-    Character.renderCharacterVisual(visual, emotion);
+    Character.renderCharacterVisual(visual, emotion, {
+      keepCurrent: Boolean(options && options.keepCurrent),
+    });
 
     if (sourceTag) {
       if (dialogue.source === 'preview') {
@@ -443,7 +445,11 @@
       message: Character.EMOTION_META[currentEmotion].sampleLine,
       source: 'rule',
     };
-    updateCharacterDisplay(active, { recordHistory: false, instant: true });
+    updateCharacterDisplay(active, {
+      recordHistory: false,
+      instant: true,
+      keepCurrent: true,
+    });
 
     closeSettingsModal();
     showToast('設定を保存しました');
@@ -660,7 +666,7 @@
   }
 
   async function init() {
-    const { Stats, Messages } = global.DietApp;
+    const { Stats, Messages, Character } = global.DietApp;
     const today = Stats.getTodayDateStr();
 
     $('input-date').value = today;
@@ -670,8 +676,12 @@
     setupInstallBanner();
     registerServiceWorker();
 
-    // Load messages.json (falls back gracefully on error) and pick startup message
-    messagesConfig = await Messages.loadMessages();
+    // Load messages.json and images/manifest.json in parallel (both fall back gracefully on error)
+    const [loadedMessages] = await Promise.all([
+      Messages.loadMessages(),
+      Character.loadImageManifest(),
+    ]);
+    messagesConfig = loadedMessages;
     showContextualMessage(null);
   }
 

@@ -3,16 +3,8 @@
 
   const VALID_EMOTIONS = ['normal', 'happy', 'cheer', 'worry', 'surprised'];
   const CHARACTER_IMAGE_BASE = './images';
-  const DEFAULT_IMAGE_VARIANT = 'main';
-
-  // Extensible per-emotion asset map so additional variants/frames can be added under images/<emotion>/
-  const EMOTION_IMAGE_FILES = {
-    normal: { main: 'main.png' },
-    happy: { main: 'main.png' },
-    cheer: { main: 'main.png' },
-    worry: { main: 'main.png' },
-    surprised: { main: 'main.png' },
-  };
+  const IMAGE_MANIFEST_URL = './images/manifest.json';
+  const ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
 
   const EMOTION_META = {
     normal: {
@@ -42,8 +34,17 @@
     },
   };
 
-  // In-memory availability cache for the current page session ('available' | 'missing')
-  const imageAvailability = Object.create(null);
+  function createEmptyManifest() {
+    const out = {};
+    for (const emo of VALID_EMOTIONS) {
+      out[emo] = [];
+    }
+    return out;
+  }
+
+  let imageManifest = createEmptyManifest();
+  const imageAvailability = Object.create(null); // url -> 'available' | 'missing'
+  const lastSelectedByEmotion = Object.create(null); // emotion -> url
   let renderCounter = 0;
 
   function normalizeEmotion(emotion) {
@@ -53,16 +54,133 @@
     return 'normal';
   }
 
+  function encodeRelativePath(relPath) {
+    return relPath
+      .split('/')
+      .filter((seg) => seg.length > 0 && seg !== '.')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+  }
+
   /**
-   * Resolves the image path for an emotion and optional variant (defaults to 'main' -> main.png).
+   * Resolves a manifest entry (filename or relative path) into a safe URL under ./images/.
    */
-  function resolveCharacterImagePath(emotion, variant) {
+  function resolveCharacterImageUrl(emotion, entry) {
+    if (typeof entry !== 'string') return '';
+    const trimmed = entry.trim();
+    if (!trimmed) return '';
+
     const e = normalizeEmotion(emotion);
-    const variantKey =
-      typeof variant === 'string' && variant.trim() ? variant.trim() : DEFAULT_IMAGE_VARIANT;
-    const files = EMOTION_IMAGE_FILES[e] || {};
-    const filename = files[variantKey] || `${variantKey}.png`;
-    return `${CHARACTER_IMAGE_BASE}/${e}/${filename}`;
+    if (trimmed.startsWith('./images/') || trimmed.startsWith('images/')) {
+      const normalized = trimmed.replace(/^\.\//, '');
+      return `./${encodeRelativePath(normalized)}`;
+    }
+    return `${CHARACTER_IMAGE_BASE}/${e}/${encodeURIComponent(trimmed)}`;
+  }
+
+  /**
+   * Parses and validates raw images/manifest.json data into normalized URL arrays per emotion.
+   */
+  function parseImageManifest(rawData) {
+    const parsed = createEmptyManifest();
+    if (!rawData || typeof rawData !== 'object') {
+      return parsed;
+    }
+
+    for (const emo of VALID_EMOTIONS) {
+      const rawList = rawData[emo];
+      if (!Array.isArray(rawList)) continue;
+
+      const seen = new Set();
+      for (const item of rawList) {
+        if (typeof item !== 'string') continue;
+        const trimmed = item.trim();
+        if (!trimmed || !ALLOWED_IMAGE_EXT.test(trimmed)) continue;
+        const url = resolveCharacterImageUrl(emo, trimmed);
+        if (!url || seen.has(url)) continue;
+        seen.add(url);
+        parsed[emo].push(url);
+      }
+    }
+
+    return parsed;
+  }
+
+  function setImageManifest(rawData) {
+    imageManifest = parseImageManifest(rawData);
+    return imageManifest;
+  }
+
+  function getImageManifest() {
+    const copy = {};
+    for (const emo of VALID_EMOTIONS) {
+      copy[emo] = imageManifest[emo].slice();
+    }
+    return copy;
+  }
+
+  /**
+   * Fetches images/manifest.json with cache: 'no-cache'.
+   * Never throws: logs errors and falls back to an empty manifest (SVG fallback).
+   */
+  async function loadImageManifest(url) {
+    const targetUrl = url || IMAGE_MANIFEST_URL;
+    try {
+      const response = await fetch(targetUrl, { cache: 'no-cache' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} (${response.statusText || 'Fetch error'})`);
+      }
+      const data = await response.json();
+      imageManifest = parseImageManifest(data);
+      return { ok: true, manifest: getImageManifest() };
+    } catch (err) {
+      console.error(
+        '[かるログ] images/manifest.json の読み込みに失敗したため、SVG表示にフォールバックします:',
+        err
+      );
+      imageManifest = createEmptyManifest();
+      return {
+        ok: false,
+        manifest: getImageManifest(),
+        error: err && err.message ? err.message : String(err),
+      };
+    }
+  }
+
+  /**
+   * Selects an image URL for the given emotion:
+   * - 0 images -> null (caller falls back to SVG)
+   * - 1 image -> that image
+   * - 2+ images -> random image (avoiding immediate repeat when possible)
+   */
+  function selectImageForEmotion(emotion, options) {
+    const e = normalizeEmotion(emotion);
+    const opts = options || {};
+    const excludeSet = opts.exclude instanceof Set ? opts.exclude : new Set();
+    const rand = typeof opts.randomFn === 'function' ? opts.randomFn : Math.random;
+
+    const candidates = (imageManifest[e] || []).filter(
+      (url) => imageAvailability[url] !== 'missing' && !excludeSet.has(url)
+    );
+
+    if (candidates.length === 0) return null;
+
+    if (opts.keepCurrent && lastSelectedByEmotion[e] && candidates.includes(lastSelectedByEmotion[e])) {
+      return lastSelectedByEmotion[e];
+    }
+
+    if (candidates.length === 1) {
+      return candidates[0];
+    }
+
+    const lastUrl = lastSelectedByEmotion[e];
+    const pool =
+      lastUrl && candidates.length >= 2
+        ? candidates.filter((url) => url !== lastUrl)
+        : candidates;
+    const effectivePool = pool.length > 0 ? pool : candidates;
+    const idx = Math.min(effectivePool.length - 1, Math.floor(rand() * effectivePool.length));
+    return effectivePool[idx];
   }
 
   function buildMascotSvg(emotion) {
@@ -175,14 +293,18 @@
     return `${baseHeader}${face}</svg>`;
   }
 
-  function mountImageElement(container, src, alt, emotion) {
+  function mountImageElement(container, src, alt, emotion, onBroken) {
     const img = document.createElement('img');
     img.src = src;
     img.alt = alt;
     img.className = 'character-image';
     img.onerror = function () {
       imageAvailability[src] = 'missing';
-      container.innerHTML = buildMascotSvg(emotion);
+      if (typeof onBroken === 'function') {
+        onBroken();
+      } else {
+        container.innerHTML = buildMascotSvg(emotion);
+      }
     };
     container.innerHTML = '';
     container.appendChild(img);
@@ -190,62 +312,102 @@
 
   /**
    * Renders the character statically (no bounce/scale animation).
-   * Always prioritizes images/<emotion>/main.png (or requested variant) and falls back
-   * gracefully to the built-in SVG mascot if the image is not placed or fails to load.
+   * Selects from images/manifest.json for the target emotion (single -> that image,
+   * multiple -> random image) and falls back cleanly to built-in SVG if empty or broken.
    */
   function renderCharacterVisual(container, emotion, options) {
     if (!container) return;
     const e = normalizeEmotion(emotion);
-    const variant = options && typeof options === 'object' ? options.variant : DEFAULT_IMAGE_VARIANT;
-    const src = resolveCharacterImagePath(e, variant);
+    const opts = options || {};
     const alt = EMOTION_META[e].alt;
 
     renderCounter += 1;
     const token = String(renderCounter);
     container.dataset.renderToken = token;
 
-    if (imageAvailability[src] === 'available') {
-      mountImageElement(container, src, alt, e);
-      return;
-    }
+    const tried = new Set();
 
-    // Show fallback SVG immediately so layout and visual never break while probing
-    container.innerHTML = buildMascotSvg(e);
-
-    if (imageAvailability[src] === 'missing') {
-      return;
-    }
-
-    if (typeof Image === 'undefined') {
-      return;
-    }
-
-    const probe = new Image();
-    probe.onload = function () {
-      imageAvailability[src] = 'available';
+    function tryNext(keepCurrentFlag) {
       if (container.dataset.renderToken !== token) return;
-      mountImageElement(container, src, alt, e);
-    };
-    probe.onerror = function () {
-      imageAvailability[src] = 'missing';
-    };
-    probe.src = src;
+
+      const src = selectImageForEmotion(e, {
+        keepCurrent: keepCurrentFlag,
+        exclude: tried,
+        randomFn: opts.randomFn,
+      });
+
+      if (!src) {
+        container.innerHTML = buildMascotSvg(e);
+        return;
+      }
+
+      tried.add(src);
+
+      if (imageAvailability[src] === 'available') {
+        lastSelectedByEmotion[e] = src;
+        mountImageElement(container, src, alt, e, () => tryNext(false));
+        return;
+      }
+
+      // Show SVG placeholder immediately so UI is never blank while probing
+      if (!container.firstChild) {
+        container.innerHTML = buildMascotSvg(e);
+      }
+
+      if (typeof Image === 'undefined') {
+        container.innerHTML = buildMascotSvg(e);
+        return;
+      }
+
+      const probe = new Image();
+      probe.onload = function () {
+        imageAvailability[src] = 'available';
+        if (container.dataset.renderToken !== token) return;
+        lastSelectedByEmotion[e] = src;
+        mountImageElement(container, src, alt, e, () => tryNext(false));
+      };
+      probe.onerror = function () {
+        imageAvailability[src] = 'missing';
+        tryNext(false);
+      };
+      probe.src = src;
+    }
+
+    // If no manifest image exists for this emotion, render SVG directly with zero probes
+    const initialCandidate = selectImageForEmotion(e, { keepCurrent: Boolean(opts.keepCurrent) });
+    if (!initialCandidate) {
+      container.innerHTML = buildMascotSvg(e);
+      return;
+    }
+
+    // Set fallback SVG before async probe if switching emotions and nothing is cached yet
+    if (imageAvailability[initialCandidate] !== 'available') {
+      container.innerHTML = buildMascotSvg(e);
+    }
+    tryNext(Boolean(opts.keepCurrent));
   }
 
   function clearImageCache() {
     for (const key of Object.keys(imageAvailability)) {
       delete imageAvailability[key];
     }
+    for (const key of Object.keys(lastSelectedByEmotion)) {
+      delete lastSelectedByEmotion[key];
+    }
   }
 
   const api = {
     VALID_EMOTIONS,
     CHARACTER_IMAGE_BASE,
-    DEFAULT_IMAGE_VARIANT,
-    EMOTION_IMAGE_FILES,
+    IMAGE_MANIFEST_URL,
     EMOTION_META,
     normalizeEmotion,
-    resolveCharacterImagePath,
+    resolveCharacterImageUrl,
+    parseImageManifest,
+    setImageManifest,
+    getImageManifest,
+    loadImageManifest,
+    selectImageForEmotion,
     buildMascotSvg,
     renderCharacterVisual,
     clearImageCache,
