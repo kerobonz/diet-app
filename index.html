@@ -83,7 +83,7 @@
             <span id="speech-source-tag" class="speech-source">パートナー</span>
           </div>
           <div class="speech-bubble" role="status" aria-live="polite" id="speech-bubble">
-            <p id="speech-text" class="speech-text">おはよう！まずは今日の体重を記録して、ゆるやかにスタートしようね。</p>
+            <p id="speech-text" class="speech-text"></p>
           </div>
         </div>
       </section>
@@ -271,13 +271,9 @@
             />
           </div>
 
-          <label class="toggle-row" for="setting-use-png">
-            <span class="toggle-copy">
-              <span class="field-label">透過PNG画像を使う</span>
-              <span class="field-help-inline"><code>assets/character/{emotion}.png</code> を読み込みます（未配置時はSVG）</span>
-            </span>
-            <input type="checkbox" id="setting-use-png" class="toggle-checkbox" />
-          </label>
+          <p class="field-help">
+            <code>images/&lt;表情&gt;/main.png</code> に画像を配置すると自動で表示されます（未配置時はSVGで表示）。
+          </p>
 
           <div class="emotion-preview-block">
             <span class="field-label">表情プレビュー</span>

@@ -2,7 +2,17 @@
   'use strict';
 
   const VALID_EMOTIONS = ['normal', 'happy', 'cheer', 'worry', 'surprised'];
-  const CHARACTER_IMAGE_BASE = './assets/character';
+  const CHARACTER_IMAGE_BASE = './images';
+  const DEFAULT_IMAGE_VARIANT = 'main';
+
+  // Extensible per-emotion asset map so additional variants/frames can be added under images/<emotion>/
+  const EMOTION_IMAGE_FILES = {
+    normal: { main: 'main.png' },
+    happy: { main: 'main.png' },
+    cheer: { main: 'main.png' },
+    worry: { main: 'main.png' },
+    surprised: { main: 'main.png' },
+  };
 
   const EMOTION_META = {
     normal: {
@@ -32,11 +42,27 @@
     },
   };
 
+  // In-memory availability cache for the current page session ('available' | 'missing')
+  const imageAvailability = Object.create(null);
+  let renderCounter = 0;
+
   function normalizeEmotion(emotion) {
     if (typeof emotion === 'string' && VALID_EMOTIONS.includes(emotion.trim().toLowerCase())) {
       return emotion.trim().toLowerCase();
     }
     return 'normal';
+  }
+
+  /**
+   * Resolves the image path for an emotion and optional variant (defaults to 'main' -> main.png).
+   */
+  function resolveCharacterImagePath(emotion, variant) {
+    const e = normalizeEmotion(emotion);
+    const variantKey =
+      typeof variant === 'string' && variant.trim() ? variant.trim() : DEFAULT_IMAGE_VARIANT;
+    const files = EMOTION_IMAGE_FILES[e] || {};
+    const filename = files[variantKey] || `${variantKey}.png`;
+    return `${CHARACTER_IMAGE_BASE}/${e}/${filename}`;
   }
 
   function buildMascotSvg(emotion) {
@@ -149,36 +175,80 @@
     return `${baseHeader}${face}</svg>`;
   }
 
-  function renderCharacterVisual(container, emotion, useCustomPng) {
+  function mountImageElement(container, src, alt, emotion) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = alt;
+    img.className = 'character-image';
+    img.onerror = function () {
+      imageAvailability[src] = 'missing';
+      container.innerHTML = buildMascotSvg(emotion);
+    };
+    container.innerHTML = '';
+    container.appendChild(img);
+  }
+
+  /**
+   * Renders the character statically (no bounce/scale animation).
+   * Always prioritizes images/<emotion>/main.png (or requested variant) and falls back
+   * gracefully to the built-in SVG mascot if the image is not placed or fails to load.
+   */
+  function renderCharacterVisual(container, emotion, options) {
     if (!container) return;
     const e = normalizeEmotion(emotion);
+    const variant = options && typeof options === 'object' ? options.variant : DEFAULT_IMAGE_VARIANT;
+    const src = resolveCharacterImagePath(e, variant);
+    const alt = EMOTION_META[e].alt;
 
-    // Re-trigger pop micro-animation
-    container.classList.remove('is-popping');
-    void container.offsetWidth;
-    container.classList.add('is-popping');
+    renderCounter += 1;
+    const token = String(renderCounter);
+    container.dataset.renderToken = token;
 
-    if (useCustomPng) {
-      const img = document.createElement('img');
-      img.src = `${CHARACTER_IMAGE_BASE}/${e}.png`;
-      img.alt = EMOTION_META[e].alt;
-      img.onerror = function () {
-        container.innerHTML = buildMascotSvg(e);
-      };
-      container.innerHTML = '';
-      container.appendChild(img);
-    } else {
-      container.innerHTML = buildMascotSvg(e);
+    if (imageAvailability[src] === 'available') {
+      mountImageElement(container, src, alt, e);
+      return;
+    }
+
+    // Show fallback SVG immediately so layout and visual never break while probing
+    container.innerHTML = buildMascotSvg(e);
+
+    if (imageAvailability[src] === 'missing') {
+      return;
+    }
+
+    if (typeof Image === 'undefined') {
+      return;
+    }
+
+    const probe = new Image();
+    probe.onload = function () {
+      imageAvailability[src] = 'available';
+      if (container.dataset.renderToken !== token) return;
+      mountImageElement(container, src, alt, e);
+    };
+    probe.onerror = function () {
+      imageAvailability[src] = 'missing';
+    };
+    probe.src = src;
+  }
+
+  function clearImageCache() {
+    for (const key of Object.keys(imageAvailability)) {
+      delete imageAvailability[key];
     }
   }
 
   const api = {
     VALID_EMOTIONS,
-    EMOTION_META,
     CHARACTER_IMAGE_BASE,
+    DEFAULT_IMAGE_VARIANT,
+    EMOTION_IMAGE_FILES,
+    EMOTION_META,
     normalizeEmotion,
+    resolveCharacterImagePath,
     buildMascotSvg,
     renderCharacterVisual,
+    clearImageCache,
   };
 
   global.DietApp = global.DietApp || {};

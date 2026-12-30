@@ -1,15 +1,30 @@
 # かるログ（diet-app）
 
 入力の手間を最小限（体重のみ）にしつつ、キャラクターとの対話と表情変化でモチベーションを維持する、スマホ縦画面向けダイエット支援Webアプリ（PWA）です。  
-基本仕様は [`SPEC.md`](./SPEC.md) をベースに、キャラクターのセリフを外部 API ではなくアプリ内の [`messages.json`](./messages.json) で管理する構成としています。
+基本仕様は [`SPEC.md`](./SPEC.md) をベースに、キャラクターのセリフをアプリ内の [`messages.json`](./messages.json) で管理する構成としています。
 
 ## 主な機能
 
 - **かんたん体重記録**: 前回体重を初期値として表示し、`-0.5 / -0.1 / +0.1 / +0.5` の微調整ボタン（長押し連続増減対応）で片手入力できます。日付はデフォルトで今日、過去日付の追記・上書き・削除にも対応します。
 - **体重トレンドグラフ（Chart.js）**: 日々の体重（折れ線）と **7日間移動平均（トレンド体重）**、設定時は目標体重ラインを重ねて表示。`7日 / 30日 / 全期間` で切り替えできます。
-- **キャラクター表示＆5種類の表情連動**: `normal` / `happy` / `cheer` / `worry` / `surprised` の5表情を内蔵SVG＋表情ラベルで表示。後から透過PNG画像へ差し替え可能です（手順は [`assets/character/README.md`](./assets/character/README.md) 参照）。
+- **キャラクター表示＆5種類の表情連動**: `normal` / `happy` / `cheer` / `worry` / `surprised` の5表情に対応。各表情フォルダ内の `main.png` を優先読み込みし、未配置時は内蔵SVGに自動フォールバックします。
+- **セリフのタイプライター表示**: 1文字あたり約35msで一文字ずつ表示し、表示途中に吹き出しやキャラエリアをタップすると即座に全文表示（スキップ）できます。
 - **ルールベースのセリフ管理（`messages.json`）**: 体重記録時・起動時・キャラクタータップ時に、`messages.json` の優先度（`priority`）順に条件を判定し、一致したカテゴリからランダムでセリフと表情を表示します（2件以上候補がある場合は同じセリフが連続しません）。
-- **PWA 対応**: `manifest.json` と `sw.js` により、スマホのホーム画面に追加してアプリのように利用できます。`messages.json` はネットワーク優先で取得されるため、セリフ更新後もすぐ反映されます。
+- **PWA 対応**: `manifest.json` と `sw.js` により、スマホのホーム画面に追加してアプリのように利用できます。`messages.json` と `images/` 配下の画像はネットワーク優先で取得されるため、更新後もすぐ反映されます。
+
+## キャラクター画像のアップロード方法
+
+各表情に対応する `images/<表情>/` フォルダの中に **`main.png`** というファイル名で画像（透過PNG推奨・正方形目安）をアップロードすると、自動で反映されます。
+
+| 表情（`emotion`） | アップロード先パス |
+| --- | --- |
+| 通常 (`normal`) | `images/normal/main.png` |
+| うれしい (`happy`) | `images/happy/main.png` |
+| 応援 (`cheer`) | `images/cheer/main.png` |
+| 心配 (`worry`) | `images/worry/main.png` |
+| びっくり (`surprised`) | `images/surprised/main.png` |
+
+- まだ `main.png` を置いていない表情や読み込みに失敗した場合は、自動的に内蔵の仮SVG表示にフォールバックされるため、1表情ずつ順番に追加しても崩れません。
 
 ## セリフの編集方法（スマホの GitHub アプリ対応）
 
@@ -88,17 +103,22 @@ python3 -m http.server 8080
 ├── index.html               # アプリ本体（SPA）
 ├── messages.json            # キャラクターのセリフ・発動条件ルール定義
 ├── manifest.json            # PWA マニフェスト
-├── sw.js                    # Service Worker（オフラインキャッシュ・messages.json 優先更新）
+├── sw.js                    # Service Worker（オフラインキャッシュ・優先更新）
+├── images/
+│   ├── normal/              # 通常表情の画像（main.png を配置）
+│   ├── happy/               # うれしい表情の画像（main.png を配置）
+│   ├── cheer/               # 応援表情の画像（main.png を配置）
+│   ├── worry/               # 心配表情の画像（main.png を配置）
+│   └── surprised/           # びっくり表情の画像（main.png を配置）
 ├── css/
 │   └── style.css            # スマホ縦画面向けデザインシステム
 ├── js/
 │   ├── storage.js           # LocalStorage 永続化・セリフ履歴・デモデータ生成
 │   ├── stats.js             # 7日間移動平均・連続記録日数・期間フィルタ計算
-│   ├── character.js         # 5表情SVG描画・透過PNG差し替えフォールバック
+│   ├── character.js         # images/<emotion>/main.png 優先読込・SVGフォールバック
 │   ├── messages.js          # ルール優先度判定・非連続ランダム選出・フォールバック制御
 │   ├── chart.js             # Chart.js グラフ描画
-│   └── app.js               # UIイベント・PWA登録・全体制御
+│   └── app.js               # UIイベント・タイプライター演出・PWA登録・全体制御
 └── assets/
-    ├── icons/               # PWA アプリアイコン（SVG / PNG）
-    └── character/           # 差し替え用透過PNG配置ディレクトリ
+    └── icons/               # PWA アプリアイコン（SVG / PNG）
 ```
