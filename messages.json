@@ -1,248 +1,94 @@
 {
   "categories": [
     {
-      "id": "no_record",
-      "name": "未記録・スタート",
-      "priority": 10,
-      "condition": {
-        "type": "no_record",
-        "value": true
-      },
-      "messages": [
-        {
-          "text": "おはよう！まずは今日の体重を記録して、ゆるやかにスタートしようね。",
-          "emotion": "normal"
-        },
-        {
-          "text": "ようこそ！下のボタンで数字を合わせるだけで、すぐ記録できるよ。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "ダイエットは毎日の小さな記録から！最初の1回、一緒に始めてみよう。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "焦らなくて大丈夫。まずは今の体重を知るところからゆっくりいこうね。",
-          "emotion": "normal"
-        },
-        {
-          "text": "今日も来てくれてありがとう！体重計に乗ったら、そのままポンと記録してね。",
-          "emotion": "happy"
-        },
-        {
-          "text": "準備はできた？設定から目標体重を入れておくと、グラフも見やすくなるよ。",
-          "emotion": "normal"
-        }
-      ]
-    },
-    {
       "id": "goal_reached",
-      "name": "目標体重達成",
-      "priority": 20,
-      "condition": {
-        "type": "goal_reached",
-        "value": true
-      },
+      "name": "目標体重を達成したとき",
+      "priority": 1,
+      "condition": { "type": "goal_reached" },
       "messages": [
-        {
-          "text": "やったー！！目標体重を達成してるよ！これまでの頑張りが本当にすごいね！",
-          "emotion": "happy"
-        },
-        {
-          "text": "目標クリアおめでとう！コツコツ続けてきた自分を思いっきりほめてあげてね！",
-          "emotion": "happy"
-        },
-        {
-          "text": "すごいよ、目標ラインに届いてる！この心地よいペースのままキープしていこうね。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "わっ、目標達成だ！毎日の積み重ねがちゃんと結果につながったね！",
-          "emotion": "surprised"
-        },
-        {
-          "text": "目標体重おめでとう！無理しすぎず、健康的なリズムを大切に過ごそうね。",
-          "emotion": "happy"
-        },
-        {
-          "text": "見事に目標クリア！これからも毎日のチェック、一緒に楽しく続けていこうね。",
-          "emotion": "cheer"
-        }
+        { "text": "やったぜ！ついに目標達成だな！俺もすっげえ嬉しいよ！", "emotion": "happy" },
+        { "text": "ここまで全力でやりきったお前は、マジでかっこいいぜ！", "emotion": "cheer" },
+        { "text": "うおおっ、ついにゴールだ！最後まで諦めなかったお前の勝ちだな！", "emotion": "surprised" },
+        { "text": "すげえな！毎日コツコツ続けてきた結果が、ちゃんと出たんだな！", "emotion": "happy" },
+        { "text": "目標達成、おめでとう！でも、ここからも一緒に楽しんでいこうぜ！", "emotion": "cheer" }
       ]
     },
     {
       "id": "first",
-      "name": "初回記録",
-      "priority": 30,
-      "condition": {
-        "type": "first",
-        "value": true
-      },
+      "name": "初めて記録したとき",
+      "priority": 5,
+      "condition": { "type": "first" },
       "messages": [
-        {
-          "text": "記念すべき1回目の記録ありがとう！ここから一歩ずつ一緒に頑張ろうね！",
-          "emotion": "cheer"
-        },
-        {
-          "text": "最初の記録が完了したよ！続けることがいちばんの力になるからね。",
-          "emotion": "happy"
-        },
-        {
-          "text": "スタートできたのが本当にえらい！明日の記録も楽しみにしてるね。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "はじめの一歩おつかれさま！無理なく楽しく、マイペースに続けていこう。",
-          "emotion": "normal"
-        },
-        {
-          "text": "記録ありがとう！これから日々の変化と7日平均を一緒に見守っていくよ。",
-          "emotion": "happy"
-        },
-        {
-          "text": "よっしゃ、スタートだね！まずは毎日体重計に乗る習慣づくりからいこう！",
-          "emotion": "cheer"
-        }
+        { "text": "よし、今日からスタートだな！一緒にダイエットしようぜ！", "emotion": "cheer" },
+        { "text": "最初の記録、ちゃんとできたな！この調子で毎日続けていこうぜ！", "emotion": "happy" },
+        { "text": "今日が俺たちの初陣だ！全力でやった方が、絶対楽しいよな！", "emotion": "normal" },
+        { "text": "まずは一歩踏み出せたな。俺も全力で応援するぜ！", "emotion": "cheer" },
+        { "text": "いいスタートだぜ！これからどんな結果になるか、ワクワクするな！", "emotion": "happy" }
+      ]
+    },
+    {
+      "id": "no_record",
+      "name": "アプリを開いたとき・未記録のとき",
+      "priority": 8,
+      "condition": { "type": "no_record" },
+      "messages": [
+        { "text": "おっ、今日も来たな！さっそく体重を記録しようぜ！", "emotion": "normal" },
+        { "text": "今日もいい一日にしようぜ！まずは今の数値、教えてくれよな。", "emotion": "cheer" },
+        { "text": "待ってたぜ！今日の調子はどうだ？", "emotion": "happy" },
+        { "text": "毎日続けるのが大事なんだぜ。さあ、記録しようぜ！", "emotion": "normal" },
+        { "text": "おっ、やる気十分だな！俺と一緒に今日も頑張ろうぜ！", "emotion": "cheer" }
       ]
     },
     {
       "id": "big_decrease",
-      "name": "前回より大幅減少",
-      "priority": 40,
-      "condition": {
-        "type": "diff_max",
-        "value": -0.5
-      },
+      "name": "前回より大きく減ったとき（-0.5kg以下）",
+      "priority": 10,
+      "condition": { "type": "diff_max", "value": -0.5 },
       "messages": [
-        {
-          "text": "わっ、前回よりグッと減ってるね！すごい変化だよ、体調は大丈夫かな？",
-          "emotion": "surprised"
-        },
-        {
-          "text": "おおっ、大きくダウンしてる！頑張りがしっかり数字に出てるね、すごい！",
-          "emotion": "surprised"
-        },
-        {
-          "text": "すごい減り方だね！しっかり食べて水分もとって、元気にキープしていこうね。",
-          "emotion": "happy"
-        },
-        {
-          "text": "びっくりするくらいスッキリ落ちてるよ！この調子で無理なくいこうね！",
-          "emotion": "surprised"
-        },
-        {
-          "text": "大きく減ったね！グラフを見るのが楽しくなっちゃうな、ナイスペース！",
-          "emotion": "happy"
-        },
-        {
-          "text": "お見事！かなり動いたから、今日は体をいたわりつつ栄養バランスも意識してね。",
-          "emotion": "cheer"
-        }
+        { "text": "うおおっ！？昨日からすげえ減ってるじゃねえか！", "emotion": "surprised" },
+        { "text": "マジかよ！めっちゃ一気に落ちたな！何したのか教えてくれよ！", "emotion": "surprised" },
+        { "text": "すげえペースだぜ！お前、やっぱり本気出すとすっげえな！", "emotion": "happy" },
+        { "text": "逆転の一手ってやつだな！でも無理はするなよ、ご飯もちゃんと食えよな！", "emotion": "cheer" },
+        { "text": "この勢い、止まらねえな！最高にカッコいいぜ！", "emotion": "happy" }
       ]
     },
     {
       "id": "decrease",
-      "name": "前回より減少",
-      "priority": 50,
-      "condition": {
-        "type": "diff_max",
-        "value": -0.1
-      },
+      "name": "前回より減ったとき（-0.1kg以下）",
+      "priority": 20,
+      "condition": { "type": "diff_max", "value": -0.1 },
       "messages": [
-        {
-          "text": "やったね、前回より減ってるよ！この小さなマイナスがいちばんリバウンドしにくいんだ。",
-          "emotion": "happy"
-        },
-        {
-          "text": "じわっと下がってきてるね！毎日の積み重ねがちゃんと効いてるよ。",
-          "emotion": "happy"
-        },
-        {
-          "text": "いい調子！少しずつでも確実に前に進んでるよ、そのペース最高だね！",
-          "emotion": "cheer"
-        },
-        {
-          "text": "しっかり減ってるよ！この心地よいリズム、今日も大事に過ごそうね。",
-          "emotion": "happy"
-        },
-        {
-          "text": "ナイスダウン！7日平均もきれいに下がりそうだね、ファイト！",
-          "emotion": "cheer"
-        },
-        {
-          "text": "前回より軽くなってる！小さな前進を一緒に喜ぼうね！",
-          "emotion": "happy"
-        }
+        { "text": "おっ、減ってるな！いい調子だぜ！", "emotion": "happy" },
+        { "text": "少しずつ落ちてきてるよな！お前の頑張り、ちゃんと結果に出てるぜ！", "emotion": "happy" },
+        { "text": "ナイスだぜ！このまま自分のペースで進んでいこうな！", "emotion": "cheer" },
+        { "text": "順調に下がってるじゃねえか！見てる俺まで嬉しくなるよ！", "emotion": "happy" },
+        { "text": "いい流れが来てるな！明日もこの調子でいこうぜ！", "emotion": "cheer" }
       ]
     },
     {
       "id": "increase",
-      "name": "前回より増加",
-      "priority": 60,
-      "condition": {
-        "type": "diff_min",
-        "value": 0.1
-      },
+      "name": "前回より増えたとき（+0.1kg以上）",
+      "priority": 30,
+      "condition": { "type": "diff_min", "value": 0.1 },
       "messages": [
-        {
-          "text": "ちょっと増えたかな？水分や塩分ですぐ揺れるから、気にしすぎなくて大丈夫だよ。",
-          "emotion": "worry"
-        },
-        {
-          "text": "増えた日もちゃんと記録できたのが一番えらいよ！7日平均で見守っていこうね。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "少し上がったみたい。今日はお水を多めにとって、軽めに整えていこうか。",
-          "emotion": "worry"
-        },
-        {
-          "text": "体重は毎日ゆらぐものだから焦らなくてOK！また明日からゆっくり戻そうね。",
-          "emotion": "normal"
-        },
-        {
-          "text": "ちょっと増えちゃったね。でも記録を止めない人がいちばん強いんだよ、応援してるよ！",
-          "emotion": "cheer"
-        },
-        {
-          "text": "むくみや食事のタイミングかも？一喜一憂せず、長い目で見ていこうね。",
-          "emotion": "worry"
-        }
+        { "text": "うーん、ちょっと増えちゃったな。でも、まだ勝負はこれからだぜ！", "emotion": "worry" },
+        { "text": "大丈夫だ！1回増えたくらいで諦める必要なんてねえよ！", "emotion": "cheer" },
+        { "text": "むむっ、今日は少し増えてるな……。水分とかのせいかもしれねえぞ？", "emotion": "worry" },
+        { "text": "ピンチのときほど、最後まで諦めない心が大事だぜ！", "emotion": "cheer" },
+        { "text": "正直に記録しただけでもえらいぜ！また明日から切り替えていこうな！", "emotion": "normal" }
       ]
     },
     {
       "id": "stay",
-      "name": "ほぼ変化なし",
-      "priority": 100,
-      "condition": {
-        "type": "default",
-        "value": null
-      },
+      "name": "ほぼ変化がないとき（その他）",
+      "priority": 99,
+      "condition": { "type": "default" },
       "messages": [
-        {
-          "text": "しっかりキープできてるね！体重が安定してるのはとっても良いサインだよ。",
-          "emotion": "normal"
-        },
-        {
-          "text": "増えずに現状維持！今日も忘れずに記録してくれてありがとう。",
-          "emotion": "happy"
-        },
-        {
-          "text": "安定したペースだね。こういう日を重ねることで、じわじわ変わっていくよ！",
-          "emotion": "cheer"
-        },
-        {
-          "text": "前回と同じくらいだね。落ち着いて続けられているのが本当にえらいよ！",
-          "emotion": "normal"
-        },
-        {
-          "text": "バッチリ維持できてるよ！今日も無理せず、心地よく過ごそうね。",
-          "emotion": "cheer"
-        },
-        {
-          "text": "おっ、きれいに安定してるね！この調子で日々の習慣を守っていこう。",
-          "emotion": "normal"
-        }
+        { "text": "今日は変わりなしか。増えなかっただけでも上出来だぜ！", "emotion": "normal" },
+        { "text": "キープできてるな！ここで踏ん張れるのが強いってことだぜ！", "emotion": "cheer" },
+        { "text": "よし、ちゃんと記録完了だ！こういう毎日の積み重ねが効いてくるんだよな。", "emotion": "normal" },
+        { "text": "変化がない日もちゃんとあるさ。焦らず続けていこうぜ！", "emotion": "cheer" },
+        { "text": "今日もお疲れ！お前が頑張ってるの、俺はちゃんと見てるぜ！", "emotion": "happy" }
       ]
     }
   ]
